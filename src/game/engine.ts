@@ -5,11 +5,13 @@ import {
   HANDCRAFTED_LEVELS,
   LevelDefinition,
   ObstacleBlueprint,
+  PearTier,
   SHAFT_RADIUS,
   WaterPoolSpec,
 } from './levels';
 import {
   getParticleGlowTexture,
+  getStarSparkleTexture,
   getWallTexture,
   getWaterCausticTexture,
 } from './textures';
@@ -78,7 +80,14 @@ interface ActiveObstacle {
 }
 
 interface ActivePearl {
-  mesh: THREE.Mesh;
+  mesh: THREE.Group;
+  body: THREE.Mesh;
+  leaf: THREE.Mesh;
+  ring?: THREE.Mesh;
+  tier: PearTier;
+  value: number;
+  baseScale: number;
+  phase: number;
   baseX: number;
   baseZ: number;
   y: number;
@@ -156,6 +165,8 @@ export class AbyssEngine {
 
   private score = 0;
   private pearls = 0;
+  private pearChainCount = 0;
+  private pearChainTimer = 0;
   private shields = 0;
   private maxShields = 0;
   private invulnTimer = 0;
@@ -201,18 +212,53 @@ export class AbyssEngine {
   private obstacleMat!: THREE.MeshStandardMaterial;
   private hazardMat!: THREE.MeshStandardMaterial;
   private safeRingMat!: THREE.MeshBasicMaterial;
-  private pearlGeo = new THREE.OctahedronGeometry(0.62, 1);
-  private pearlMat = new THREE.MeshStandardMaterial({
+  private pearBodyGeo!: THREE.LatheGeometry;
+  private pearStemGeo = new THREE.CylinderGeometry(0.04, 0.06, 0.24, 6);
+  private pearLeafGeo = new THREE.OctahedronGeometry(0.18, 0);
+  private pearStemMat = new THREE.MeshBasicMaterial({ color: PALETTE.cloakCharcoal });
+  private pearMatStandard = new THREE.MeshStandardMaterial({
     color: PALETTE.warmGold,
     emissive: PALETTE.emberAmber,
-    emissiveIntensity: 0.85,
+    emissiveIntensity: 0.78,
+    roughness: 0.18,
+    metalness: 0.3,
+    transparent: true,
+    opacity: 0.92,
+  });
+  private pearMatEmber = new THREE.MeshStandardMaterial({
+    color: PALETTE.emberAmber,
+    emissive: PALETTE.emberAmber,
+    emissiveIntensity: 1.15,
     roughness: 0.15,
-    metalness: 0.55,
+    metalness: 0.35,
+    transparent: true,
+    opacity: 0.95,
+  });
+  private pearMatCrystal = new THREE.MeshStandardMaterial({
+    color: PALETTE.spectralCyan,
+    emissive: PALETTE.spectralCyan,
+    emissiveIntensity: 1.25,
+    roughness: 0.1,
+    metalness: 0.5,
+    transparent: true,
+    opacity: 0.95,
+  });
+  private pearLeafFlameMat = new THREE.MeshBasicMaterial({ color: PALETTE.flameWhiteGold });
+  private pearRingEmberMat = new THREE.MeshBasicMaterial({
+    color: PALETTE.warmGold,
+    transparent: true,
+    opacity: 0.8,
+  });
+  private pearRingCrystalMat = new THREE.MeshBasicMaterial({
+    color: PALETTE.flameWhiteGold,
+    transparent: true,
+    opacity: 0.9,
   });
 
   // Callbacks
   public onHudUpdate?: (hud: HudSnapshot) => void;
   public onScorePop?: () => void;
+  public onPearPop?: () => void;
   public onNearMissCallout?: (label: string, color: string) => void;
   public onLevelClear?: (res: LevelClearResult) => void;
   public onGameOver?: (res: GameOverResult) => void;
@@ -300,6 +346,18 @@ export class AbyssEngine {
     this.safeRingMat = new THREE.MeshBasicMaterial({
       color: PALETTE.warmGold,
     });
+
+    // Plump Spirit-Wisp Pear silhouette (Lathe profile)
+    const pearProfile = [
+      new THREE.Vector2(0.0, -0.42),
+      new THREE.Vector2(0.28, -0.38),
+      new THREE.Vector2(0.42, -0.18),
+      new THREE.Vector2(0.38, 0.04),
+      new THREE.Vector2(0.24, 0.24),
+      new THREE.Vector2(0.15, 0.4),
+      new THREE.Vector2(0.0, 0.46),
+    ];
+    this.pearBodyGeo = new THREE.LatheGeometry(pearProfile, 14);
   }
 
   private buildShaftSegments(): void {
@@ -577,6 +635,8 @@ export class AbyssEngine {
     this.runTime = 0;
     this.score = 0;
     this.pearls = 0;
+    this.pearChainCount = 0;
+    this.pearChainTimer = 0;
     this.combo = 1;
     this.comboTimer = 0;
     this.nearMisses = 0;
@@ -622,6 +682,8 @@ export class AbyssEngine {
     this.runTime = 0;
     this.score = 0;
     this.pearls = 0;
+    this.pearChainCount = 0;
+    this.pearChainTimer = 0;
     this.combo = 1;
     this.comboTimer = 0;
     this.nearMisses = 0;
@@ -854,16 +916,79 @@ export class AbyssEngine {
     });
   }
 
-  private spawnPearlLine(line: { y: number; x: number; z: number; count?: number; stepY?: number }): void {
+  private spawnPearlLine(line: {
+    y: number;
+    x: number;
+    z: number;
+    count?: number;
+    stepY?: number;
+    tier?: PearTier;
+  }): void {
     const count = line.count ?? 4;
     const stepY = line.stepY ?? 5;
+    const tier: PearTier = line.tier ?? 'standard';
+    const value = tier === 'crystal' ? 25 : tier === 'ember' ? 5 : 1;
+    const baseScale = tier === 'crystal' ? 1.44 : tier === 'ember' ? 1.24 : 1.0;
+    const bodyMat =
+      tier === 'crystal'
+        ? this.pearMatCrystal
+        : tier === 'ember'
+          ? this.pearMatEmber
+          : this.pearMatStandard;
+
     for (let i = 0; i < count; i++) {
-      const mesh = new THREE.Mesh(this.pearlGeo, this.pearlMat);
+      const group = new THREE.Group();
       const py = line.y - i * stepY;
-      mesh.position.set(line.x, py, line.z);
-      this.pearlGroup.add(mesh);
+
+      const body = new THREE.Mesh(this.pearBodyGeo, bodyMat);
+      group.add(body);
+
+      const stem = new THREE.Mesh(this.pearStemGeo, this.pearStemMat);
+      stem.position.y = 0.52;
+      group.add(stem);
+
+      const leaf = new THREE.Mesh(this.pearLeafGeo, this.pearLeafFlameMat);
+      leaf.scale.set(0.75, 1.35, 0.35);
+      leaf.position.set(0.14, 0.62, 0);
+      leaf.rotation.z = -0.55;
+      group.add(leaf);
+
+      let ring: THREE.Mesh | undefined;
+      if (tier === 'ember' || tier === 'crystal') {
+        ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.58, 0.032, 6, 22),
+          tier === 'crystal' ? this.pearRingCrystalMat : this.pearRingEmberMat
+        );
+        ring.rotation.x = 1.05;
+        group.add(ring);
+      }
+
+      if (tier === 'crystal') {
+        const star = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: getStarSparkleTexture(),
+            color: PALETTE.flameWhiteGold,
+            transparent: true,
+            opacity: 0.92,
+            depthWrite: false,
+          })
+        );
+        star.scale.setScalar(1.65);
+        group.add(star);
+      }
+
+      group.position.set(line.x, py, line.z);
+      group.scale.setScalar(baseScale);
+      this.pearlGroup.add(group);
       this.activePearls.push({
-        mesh,
+        mesh: group,
+        body,
+        leaf,
+        ring,
+        tier,
+        value,
+        baseScale,
+        phase: i * 0.8 + line.y * 0.1,
         baseX: line.x,
         baseZ: line.z,
         y: py,
@@ -984,14 +1109,22 @@ export class AbyssEngine {
           },
           true
         );
-        // Circle of bonus pearls around checkpoint
+        // Circle of Ember Pears + central 25x Crystal Pear at Checkpoint!
+        this.spawnPearlLine({
+          y: this.nextEndlessY + 6,
+          x: 0,
+          z: 0,
+          count: 1,
+          tier: 'crystal',
+        });
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * Math.PI * 2;
           this.spawnPearlLine({
             y: this.nextEndlessY + 6,
-            x: Math.cos(a) * 3.2,
-            z: Math.sin(a) * 3.2,
+            x: Math.cos(a) * 3.4,
+            z: Math.sin(a) * 3.4,
             count: 1,
+            tier: i % 2 === 0 ? 'ember' : 'standard',
           });
         }
         this.nextCheckpointDepth += 350;
@@ -1070,13 +1203,15 @@ export class AbyssEngine {
         }
       }
 
-      if (Math.random() < 0.65) {
+      if (Math.random() < 0.68) {
+        const isRiskyEmber = Math.random() < 0.24;
         this.spawnPearlLine({
           y: this.nextEndlessY + 14,
-          x: guideX,
-          z: guideZ,
-          count: 3,
+          x: isRiskyEmber ? -guideX * 0.65 : guideX,
+          z: isRiskyEmber ? -guideZ * 0.65 : guideZ,
+          count: isRiskyEmber ? 2 : 3,
           stepY: 4.5,
+          tier: isRiskyEmber ? 'ember' : 'standard',
         });
       }
 
@@ -1465,7 +1600,7 @@ export class AbyssEngine {
     this.shakeDirZ = 1;
     this.spawnBurst(this.playerX, this.playerY, this.playerZ, PALETTE.spectralCyan, 22);
     this.onScorePop?.();
-    this.onToast?.('DEPTH CHECKPOINT! +250 & +6 PEARLS', '#7CE8FF');
+    this.onToast?.('DEPTH CHECKPOINT! +250 & +6 PEARS', '#7CE8FF');
   }
 
   private triggerNearMiss(clearance: number): void {
@@ -1600,32 +1735,118 @@ export class AbyssEngine {
   }
 
   private updatePearls(dt: number, magnetRadius: number): void {
+    if (this.pearChainTimer > 0) {
+      this.pearChainTimer -= dt;
+      if (this.pearChainTimer <= 0) {
+        this.pearChainCount = 0;
+      }
+    }
+
+    // Target absorption point: spirit's chest ember core
+    const coreX = this.playerX;
+    const coreY = this.playerY - 0.45;
+    const coreZ = this.playerZ - 0.48;
+
     for (const p of this.activePearls) {
       if (p.collected) continue;
       p.mesh.rotation.y += 2.6 * dt;
-      p.mesh.rotation.x += 1.2 * dt;
+      p.leaf.rotation.z = -0.55 + Math.sin(this.elapsedTotal * 12 + p.phase) * 0.28;
+      if (p.ring) {
+        p.ring.rotation.z += dt * 3.4;
+      }
 
-      const dx = this.playerX - p.mesh.position.x;
-      const dy = this.playerY - p.mesh.position.y;
-      const dz = this.playerZ - p.mesh.position.z;
+      const dx = coreX - p.mesh.position.x;
+      const dy = coreY - p.mesh.position.y;
+      const dz = coreZ - p.mesh.position.z;
       const dist = Math.hypot(dx, dy, dz);
 
-      if (dist < magnetRadius + 2.2) {
-        const pull = Math.min(1, dt * 11);
+      const pullRange = magnetRadius + 2.5;
+      if (dist < pullRange) {
+        const pull = Math.min(1, dt * 13);
         p.mesh.position.x += dx * pull;
         p.mesh.position.y += dy * pull;
         p.mesh.position.z += dz * pull;
+
+        // Stretch pear slightly as it gets pulled into the spirit's chest core
+        const stretchAmt = 1 + (1 - Math.min(1, dist / pullRange)) * 0.48;
+        p.mesh.scale.set(
+          p.baseScale * (1 / Math.sqrt(stretchAmt)),
+          p.baseScale * stretchAmt,
+          p.baseScale * (1 / Math.sqrt(stretchAmt))
+        );
+      } else {
+        // Gentle idle bobbing
+        p.mesh.position.y = p.y + Math.sin(this.elapsedTotal * 4.2 + p.phase) * 0.24;
+        p.mesh.scale.setScalar(p.baseScale);
       }
 
-      if (dist < 1.55) {
+      if (dist < 1.65) {
         p.collected = true;
         p.mesh.visible = false;
-        this.pearls += 1;
-        this.score += 35 * this.combo;
-        soundEngine.playPearl(this.combo);
+        this.pearChainCount += 1;
+        this.pearChainTimer = 1.65;
+        this.pearls += p.value;
+        this.score += 35 * p.value * this.combo;
+        soundEngine.playPearl(this.pearChainCount, p.tier);
         this.onScorePop?.();
-        this.spawnBurst(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 0xfef08a, 10, 0.7);
+        this.onPearPop?.();
+
+        const seedColor =
+          p.tier === 'crystal'
+            ? PALETTE.spectralCyan
+            : p.tier === 'ember'
+              ? PALETTE.emberAmber
+              : PALETTE.warmGold;
+        this.spawnSeedRingBurst(
+          coreX,
+          coreY,
+          coreZ,
+          seedColor,
+          p.tier === 'crystal' ? 18 : p.tier === 'ember' ? 14 : 10
+        );
+
+        if (p.tier === 'crystal') {
+          this.onNearMissCallout?.('+25 CRYSTAL PEAR!', '#7CE8FF');
+        } else if (p.tier === 'ember') {
+          this.onNearMissCallout?.('+5 EMBER PEAR!', '#FF9F1C');
+        }
       }
+    }
+  }
+
+  private spawnSeedRingBurst(
+    x: number,
+    y: number,
+    z: number,
+    color: number,
+    count: number
+  ): void {
+    const tex = getParticleGlowTexture();
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        color,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.position.set(x, y, z);
+      const startScale = 0.42 + Math.random() * 0.3;
+      sprite.scale.setScalar(startScale);
+      this.particleGroup.add(sprite);
+
+      const theta = (i / count) * Math.PI * 2;
+      const spd = 6.5 + Math.random() * 2.5;
+      this.particles.push({
+        sprite,
+        vx: Math.cos(theta) * spd,
+        vy: 1.8 + Math.random() * 2.5,
+        vz: Math.sin(theta) * spd,
+        life: 0,
+        maxLife: 0.38 + Math.random() * 0.18,
+        startScale,
+      });
     }
   }
 

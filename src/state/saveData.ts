@@ -43,10 +43,10 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
   },
   {
     key: 'magnet',
-    title: 'Pearl Magnet',
-    desc: 'Wider Abyss Pearl pull radius',
+    title: 'Pear Magnet',
+    desc: 'Wider Spirit-Wisp Pear pull radius',
     icon: '🧲',
-    accent: '#f472b6',
+    accent: '#FFD166',
     maxLevel: 4,
     baseCost: 40,
     costStep: 50,

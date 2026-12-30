@@ -118,6 +118,9 @@ button {
 }
 
 .pearl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   background: rgba(26, 35, 46, 0.88);
@@ -129,6 +132,21 @@ button {
   color: #ffd166;
   text-shadow: 0 2px 0 #0d1117;
   box-shadow: 0 4px 16px rgba(13, 17, 23, 0.45);
+}
+
+.pear-icon {
+  width: 19px;
+  height: 19px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 0 #0d1117);
+  transform-origin: center bottom;
+}
+
+.pear-icon.sm {
+  width: 15px;
+  height: 15px;
 }
 
 .icon-btn {
@@ -485,6 +503,12 @@ button {
   text-shadow: 0 2px 0 #0d1117;
 }
 
+.hud-chips .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .hud-center {
   flex: 1;
   max-width: 248px;
@@ -830,8 +854,11 @@ button {
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  background: #22c55e;
-  color: #052e16;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffd166;
+  color: #0d1117;
 }
 
 .upgrade-buy:disabled {

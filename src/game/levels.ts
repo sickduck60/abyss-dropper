@@ -52,12 +52,15 @@ export type ObstacleBlueprint =
       rotSpeed?: number;
     };
 
+export type PearTier = 'standard' | 'ember' | 'crystal';
+
 export interface PearlLine {
   y: number;
   x: number;
   z: number;
   count?: number;
   stepY?: number;
+  tier?: PearTier;
   arcAngle?: number;
   arcRadius?: number;
 }
@@ -141,7 +144,8 @@ export const HANDCRAFTED_LEVELS: LevelDefinition[] = [
     ],
     pearls: [
       { y: 520, x: -2.5, z: 2.5, count: 4, stepY: 5 },
-      { y: 422, x: 5.2, z: 0, count: 5, stepY: 4.5 }, // Reward risky smaller hole!
+      { y: 422, x: 5.2, z: 0, count: 4, stepY: 4.5, tier: 'ember' }, // Risky smaller hole -> 5x Ember-Core Pears!
+      { y: 356, x: 0, z: 6.8, count: 1, tier: 'crystal' },            // Rare 25x Crystal Pear near outer beam edge
       { y: 266, x: 4.2, z: 3.2, count: 4, stepY: 5 },
       { y: 108, x: -3.0, z: -3.0, count: 4, stepY: 5 },
       { y: 56, x: 2.4, z: -1.8, count: 4, stepY: 4.5 },
@@ -181,8 +185,9 @@ export const HANDCRAFTED_LEVELS: LevelDefinition[] = [
     pearls: [
       { y: 655, x: 3.8, z: -2.0, count: 4, stepY: 5 },
       { y: 444, x: -4.5, z: 3.2, count: 4, stepY: 5 },
-      { y: 334, x: 4.8, z: 3.2, count: 5, stepY: 4.5 },
+      { y: 334, x: 4.8, z: 3.2, count: 4, stepY: 4.5, tier: 'ember' },
       { y: 226, x: 4.2, z: -4.0, count: 4, stepY: 5 },
+      { y: 158, x: 0, z: -7.0, count: 1, tier: 'crystal' },
       { y: 64, x: -3.2, z: 2.6, count: 5, stepY: 4.5 },
     ],
   },
@@ -224,7 +229,8 @@ export const HANDCRAFTED_LEVELS: LevelDefinition[] = [
     pearls: [
       { y: 795, x: 0, z: 4.4, count: 4, stepY: 5 },
       { y: 632, x: 4.6, z: -3.2, count: 4, stepY: 5 },
-      { y: 520, x: -4.6, z: 3.2, count: 4, stepY: 5 },
+      { y: 520, x: -4.6, z: 3.2, count: 4, stepY: 5, tier: 'ember' },
+      { y: 335, x: 5.8, z: 0, count: 1, tier: 'crystal' },
       { y: 235, x: 0, z: 0, count: 5, stepY: 4.5 },
       { y: 70, x: -4.6, z: 0, count: 5, stepY: 5 },
       { y: 70, x: 4.6, z: 0, count: 5, stepY: 5 },
@@ -268,8 +274,9 @@ export const HANDCRAFTED_LEVELS: LevelDefinition[] = [
     ],
     pearls: [
       { y: 932, x: 4.2, z: 0, count: 4, stepY: 5 },
-      { y: 762, x: -4.5, z: -3.5, count: 4, stepY: 5 },
-      { y: 530, x: 4.8, z: 3.8, count: 5, stepY: 4.5 },
+      { y: 762, x: -4.5, z: -3.5, count: 4, stepY: 5, tier: 'ember' },
+      { y: 530, x: 4.8, z: 3.8, count: 4, stepY: 4.5, tier: 'ember' },
+      { y: 404, x: 0, z: 7.4, count: 1, tier: 'crystal' },
       { y: 356, x: -5.0, z: 2.5, count: 4, stepY: 5 },
       { y: 182, x: 3.8, z: -4.2, count: 4, stepY: 5 },
       { y: 68, x: 0, z: 4.2, count: 5, stepY: 4.5 },
@@ -325,9 +332,10 @@ export const HANDCRAFTED_LEVELS: LevelDefinition[] = [
     ],
     pearls: [
       { y: 1100, x: -4.8, z: 3.0, count: 4, stepY: 5 },
-      { y: 868, x: 5.0, z: -3.4, count: 5, stepY: 4.5 },
-      { y: 692, x: 0, z: 5.4, count: 5, stepY: 4.5 },
-      { y: 518, x: -5.2, z: -2.8, count: 5, stepY: 4.5 },
+      { y: 868, x: 5.0, z: -3.4, count: 4, stepY: 4.5, tier: 'ember' },
+      { y: 692, x: 0, z: 5.4, count: 4, stepY: 4.5, tier: 'ember' },
+      { y: 518, x: -5.2, z: -2.8, count: 4, stepY: 4.5, tier: 'ember' },
+      { y: 392, x: 0, z: 0, count: 1, tier: 'crystal' },
       { y: 286, x: 4.8, z: 4.2, count: 5, stepY: 4.5 },
       { y: 114, x: 0, z: 0, count: 6, stepY: 4.5 },
     ],

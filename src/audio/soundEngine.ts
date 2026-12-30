@@ -188,9 +188,24 @@ class SoundEngine {
     this.tone(540, 780, 0.055, 'sine', 0.24);
   }
 
-  public playPearl(combo = 1): void {
-    const mult = Math.min(1.6, 1 + (combo - 1) * 0.06);
-    this.tone(760 * mult, 1320 * mult, 0.12, 'sine', 0.3);
+  public playPearl(
+    chain = 1,
+    tier: 'standard' | 'ember' | 'crystal' = 'standard'
+  ): void {
+    const mult = Math.min(1.85, 1 + (chain - 1) * 0.075);
+    this.tone(740 * mult, 1280 * mult, 0.12, 'sine', 0.28);
+    if (tier === 'ember') {
+      window.setTimeout(() => {
+        this.tone(1100 * mult, 1620 * mult, 0.14, 'triangle', 0.22);
+      }, 35);
+    } else if (tier === 'crystal') {
+      window.setTimeout(() => {
+        this.tone(1180 * mult, 1760 * mult, 0.16, 'sine', 0.26);
+      }, 30);
+      window.setTimeout(() => {
+        this.tone(1560 * mult, 2340 * mult, 0.2, 'triangle', 0.22);
+      }, 65);
+    }
   }
 
   public playNearMiss(): void {

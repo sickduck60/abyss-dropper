@@ -35,9 +35,13 @@ const hudToast = $('hud-toast');
 const hudCallout = $('hud-callout');
 const hudScoreEl = $('hud-score');
 const hudComboEl = $('hud-combo');
+const hudPearIcon = $('hud-pear-icon');
 const joystickRing = $('joystick-ring');
 const joystickKnob = $('joystick-knob');
 const brakeBtn = $('btn-brake');
+
+const PEAR_SVG_SMALL =
+  '<svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>';
 
 let engine: AbyssEngine;
 let currentMode: 'level' | 'endless' = 'level';
@@ -45,6 +49,7 @@ let currentLevelId = 1;
 let userPaused = false;
 let toastTimeout = 0;
 let scorePopAnim: Animation | null = null;
+let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
@@ -78,6 +83,7 @@ async function bootstrap(): Promise<void> {
 
   engine.onHudUpdate = updateHudUI;
   engine.onScorePop = triggerScorePop;
+  engine.onPearPop = triggerPearPop;
   engine.onNearMissCallout = triggerNearMissCallout;
   engine.onToast = showToast;
   engine.onLevelClear = handleLevelClear;
@@ -253,6 +259,22 @@ function triggerScorePop(): void {
   );
 }
 
+function triggerPearPop(): void {
+  pearPopAnim?.cancel();
+  pearPopAnim = hudPearIcon.animate(
+    [
+      { transform: 'scale(1.25, 0.82)', offset: 0 },
+      { transform: 'scale(0.92, 1.25)', offset: 0.35 },
+      {
+        transform: 'scale(1, 1)',
+        offset: 1,
+        easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    ],
+    { duration: 240, fill: 'none' }
+  );
+}
+
 function triggerNearMissCallout(label: string, color: string): void {
   hudCallout.textContent = label;
   hudCallout.style.color = color;
@@ -320,7 +342,7 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
 
   const dblBtn = $('btn-double-pearls') as HTMLButtonElement;
   dblBtn.disabled = false;
-  dblBtn.textContent = `🎬 Watch Ad for 2× Pearls (+${res.pearls})`;
+  dblBtn.textContent = `🎬 Watch Ad for 2× Pears (+${res.pearls})`;
   dblBtn.classList.remove('hidden');
 
   const nextBtn = $('btn-clear-next');
@@ -416,7 +438,7 @@ function renderShopModal(): void {
       <div class="upgrade-footer">
         <span class="upgrade-lv" style="color:${spec.accent}">Lv ${lv}/${spec.maxLevel}</span>
         <button class="upgrade-buy" ${canAfford ? '' : 'disabled'}>
-          ${isMax ? 'MAXED' : `🫧 ${cost}`}
+          ${isMax ? 'MAXED' : `${PEAR_SVG_SMALL} ${cost}`}
         </button>
       </div>
     `;
@@ -471,7 +493,7 @@ function wireButtons(): void {
     soundEngine.playClick();
     const res = await ytPlayables.requestRewardedAd(
       'abyss-supply-pearls-v1',
-      'Abyss Supply Drop (+100 Pearls)'
+      'Abyss Supply Drop (+100 Pears)'
     );
     if (res.rewarded) {
       soundEngine.playRewardEarned();
@@ -480,7 +502,7 @@ function wireButtons(): void {
       await saveManager.persist();
       renderShopModal();
       refreshMenuUI();
-      showToast('+100 ABYSS PEARLS!', '#facc15');
+      showToast('+100 SPIRIT PEARS!', '#FFD166');
     }
   };
 
@@ -513,7 +535,7 @@ function wireButtons(): void {
     btn.disabled = true;
     const res = await ytPlayables.requestRewardedAd(
       'abyss-double-pearls-v1',
-      `2× Abyss Pearls (+${lastClearResult.pearls})`
+      `2× Spirit Pears (+${lastClearResult.pearls})`
     );
     if (res.rewarded) {
       soundEngine.playRewardEarned();
@@ -521,7 +543,7 @@ function wireButtons(): void {
       save.pearls += lastClearResult.pearls;
       await saveManager.persist();
       $('clear-pearls').textContent = `+${lastClearResult.pearls * 2}`;
-      btn.textContent = '✓ 2× Pearls Claimed!';
+      btn.textContent = '✓ 2× Pears Claimed!';
       refreshMenuUI();
     } else {
       btn.disabled = false;

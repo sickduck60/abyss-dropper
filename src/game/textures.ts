@@ -4,6 +4,7 @@ import { BiomeId, BIOME_THEMES } from './themes';
 const wallTextureCache = new Map<BiomeId, THREE.CanvasTexture>();
 let waterCausticTexture: THREE.CanvasTexture | null = null;
 let particleGlowTexture: THREE.CanvasTexture | null = null;
+let starSparkleTexture: THREE.CanvasTexture | null = null;
 
 /**
  * Generates low-contrast cool procedural wall textures (#2B3544 range) so walls
@@ -165,5 +166,38 @@ export function getParticleGlowTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   particleGlowTexture = tex;
+  return tex;
+}
+
+export function getStarSparkleTexture(): THREE.CanvasTexture {
+  if (starSparkleTexture) return starSparkleTexture;
+
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const c = size / 2;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.beginPath();
+  ctx.moveTo(c, 2);
+  ctx.quadraticCurveTo(c + 4, c - 4, size - 2, c);
+  ctx.quadraticCurveTo(c + 4, c + 4, c, size - 2);
+  ctx.quadraticCurveTo(c - 4, c + 4, 2, c);
+  ctx.quadraticCurveTo(c - 4, c - 4, c, 2);
+  ctx.fill();
+
+  const grad = ctx.createRadialGradient(c, c, 1, c, c, 24);
+  grad.addColorStop(0, 'rgba(255, 243, 176, 0.9)');
+  grad.addColorStop(1, 'rgba(124, 232, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(c, c, 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  starSparkleTexture = tex;
   return tex;
 }
