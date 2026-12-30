@@ -57,7 +57,9 @@ let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
 let activeShopTab: 'gear' | 'skins' = 'gear';
+let activeDockTab = 0; // 0: Hydro-Fins, 1: Abyss Shield, 2: Endless Mode
 let missionExpanded = false;
+let settingsPopOpen = false;
 
 async function bootstrap(): Promise<void> {
   const container = $('game-container');
@@ -119,7 +121,8 @@ function refreshMenuUI(): void {
 
   const nextLvId = Math.min(HANDCRAFTED_LEVELS.length, save.unlockedLevel);
   const nextLv = HANDCRAFTED_LEVELS.find((l) => l.id === nextLvId) ?? HANDCRAFTED_LEVELS[0];
-  $('btn-play-campaign-label').textContent = `DIVE LEVEL ${nextLv.id}`;
+  $('sign-level-num').textContent = `${nextLv.id}`;
+  $('btn-play-campaign-label').textContent = `TAP TO DIVE • LV ${nextLv.id}`;
   $('btn-play-campaign-sub').textContent = `${nextLv.title} • ${nextLv.depth}m`;
 
   const affordable = countAffordableUpgrades(save);
@@ -131,9 +134,46 @@ function refreshMenuUI(): void {
     shopBadge.classList.add('hidden');
   }
 
+  refreshDockTray();
   refreshMissionUI();
   refreshSoundLabels();
   refreshCamLabels();
+}
+
+function refreshDockTray(): void {
+  const save = saveManager.get();
+  for (let i = 0; i < 3; i++) {
+    $(`dock-tab-${i}`).classList.toggle('active', activeDockTab === i);
+  }
+
+  const iconEl = $('dock-info-icon');
+  const titleEl = $('dock-info-title');
+  const subEl = $('dock-info-sub');
+  const actionBtn = $('btn-dock-action') as HTMLButtonElement;
+  const actionLabel = $('dock-action-label');
+  const pearSvg = actionBtn.querySelector('.pear-icon');
+
+  if (activeDockTab === 2) {
+    iconEl.textContent = '∞';
+    titleEl.textContent = 'Endless Abyss';
+    subEl.textContent = `Best ${save.endlessBestDepth}m`;
+    pearSvg?.classList.add('hidden');
+    actionLabel.textContent = 'DIVE ∞';
+    actionBtn.disabled = false;
+    return;
+  }
+
+  const spec = activeDockTab === 0 ? UPGRADE_SPECS[0] : UPGRADE_SPECS[1];
+  const lv = save.upgrades[spec.key];
+  const isMax = lv >= spec.maxLevel;
+  const cost = getUpgradeCost(spec, lv);
+
+  iconEl.textContent = spec.icon;
+  titleEl.textContent = spec.title;
+  subEl.textContent = `Lv ${lv}/${spec.maxLevel}`;
+  pearSvg?.classList.toggle('hidden', isMax);
+  actionLabel.textContent = isMax ? 'MAXED' : `${cost}`;
+  actionBtn.disabled = isMax || save.pearls < cost;
 }
 
 function refreshMissionUI(): void {
@@ -154,6 +194,7 @@ function refreshMissionUI(): void {
   const claimBtn = $('btn-claim-mission');
   claimBtn.textContent = `🎁 Claim +${mission.reward} Pears`;
   claimBtn.classList.toggle('hidden', !readyToClaim);
+  $('mission-badge').classList.toggle('hidden', !readyToClaim);
 }
 
 function updateMissionProgressFromRun(stats: {
@@ -797,8 +838,46 @@ function wireButtons(): void {
 
   $('btn-open-shop').onclick = () => {
     soundEngine.playClick();
+    settingsPopOpen = false;
+    $('menu-settings-pop').classList.add('hidden');
     renderShopModal();
     openModalWithSlam(modalShop);
+  };
+  $('btn-menu-settings').onclick = () => {
+    soundEngine.playClick();
+    settingsPopOpen = !settingsPopOpen;
+    $('menu-settings-pop').classList.toggle('hidden', !settingsPopOpen);
+  };
+  $('dock-tab-0').onclick = () => {
+    soundEngine.playClick();
+    activeDockTab = 0;
+    refreshDockTray();
+  };
+  $('dock-tab-1').onclick = () => {
+    soundEngine.playClick();
+    activeDockTab = 1;
+    refreshDockTray();
+  };
+  $('dock-tab-2').onclick = () => {
+    soundEngine.playClick();
+    activeDockTab = 2;
+    refreshDockTray();
+  };
+  $('btn-dock-action').onclick = async () => {
+    if (activeDockTab === 2) {
+      startEndlessRun();
+      return;
+    }
+    const save = saveManager.get();
+    const spec = activeDockTab === 0 ? UPGRADE_SPECS[0] : UPGRADE_SPECS[1];
+    const lv = save.upgrades[spec.key];
+    const cost = getUpgradeCost(spec, lv);
+    if (lv >= spec.maxLevel || save.pearls < cost) return;
+    soundEngine.playClick();
+    save.pearls -= cost;
+    save.upgrades[spec.key] = lv + 1;
+    await saveManager.persist();
+    refreshMenuUI();
   };
   $('tab-gear').onclick = () => {
     soundEngine.playClick();

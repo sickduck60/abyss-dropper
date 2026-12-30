@@ -26,80 +26,119 @@
         </div>
       </div>
 
-      <!-- Main Menu Overlay -->
-      <div id="screen-menu" class="overlay-screen">
-        <div class="top-bar">
-          <div class="pearl-pill" id="menu-pearls-pill">
-            <svg class="pear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/><path d="M8.6 14.5c0-1.6.7-2.6 1.2-3.4" stroke="#FFF3B0" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
-            <span id="menu-pearls">0</span>
+      <!-- Main Menu Overlay (Arcade Chasm Layout) -->
+      <div id="screen-menu" class="overlay-screen menu-arcade">
+        <!-- Top Bar: Purple Settings Hex | Hanging Level Signpost | Currency Bars -->
+        <div class="menu-top-bar">
+          <div class="menu-top-left">
+            <button class="hex-btn purple" id="btn-menu-settings" title="Settings &amp; Mission">
+              <svg class="hex-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.2 4.3-.9-.6c.1-.5.1-1 0-1.5l.9-.6c.4-.3.5-.8.3-1.2l-1-1.7c-.2-.4-.7-.6-1.2-.4l-1 .4c-.4-.3-.8-.6-1.3-.8l-.2-1.1c-.1-.5-.5-.8-1-.8h-2c-.5 0-.9.3-1 .8l-.2 1.1c-.5.2-.9.5-1.3.8l-1-.4c-.5-.2-1 0-1.2.4l-1 1.7c-.2.4-.1.9.3 1.2l.9.6c-.1.5-.1 1 0 1.5l-.9.6c-.4.3-.5.8-.3 1.2l1 1.7c.2.4.7.6 1.2.4l1-.4c.4.3.8.6 1.3.8l.2 1.1c.1.5.5.8 1 .8h2c.5 0 .9-.3 1-.8l.2-1.1c.5-.2.9-.5 1.3-.8l1 .4c.5.2 1 0 1.2-.4l1-1.7c.2-.4.1-.9-.3-1.2z" fill="#F4F6F8"/></svg>
+              <span class="badge-dot hidden" id="mission-badge">!</span>
+            </button>
+
+            <!-- Compact Settings & Daily Mission Popover -->
+            <div class="settings-popover hidden" id="menu-settings-pop">
+              <div class="pop-row">
+                <button class="icon-btn small" id="btn-menu-cam" title="Toggle Camera">🎥 Spirit</button>
+                <button class="icon-btn small" id="btn-menu-sound" title="Toggle Audio">🔊</button>
+              </div>
+              <div class="mission-pill" id="mission-pill">
+                <button class="mission-toggle" id="btn-mission-toggle" type="button">
+                  <span class="mission-summary" id="mission-summary">🎯 Mission: Fall 500m...</span>
+                  <span class="mission-chevron" id="mission-chevron">▾</span>
+                </button>
+                <div class="mission-body hidden" id="mission-body">
+                  <div class="mission-desc" id="mission-desc">Fall 500m in a dive without taking a hit</div>
+                  <div class="mission-progress-row">
+                    <div class="mission-track">
+                      <div class="mission-fill" id="mission-fill"></div>
+                    </div>
+                    <span class="mission-count" id="mission-count">0/500</span>
+                  </div>
+                  <button class="btn-reward mission-claim hidden" id="btn-claim-mission" type="button">
+                    🎁 Claim +75 Pears
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="top-actions">
-            <button class="icon-btn" id="btn-menu-cam" title="Toggle Camera">🎥 Spirit</button>
-            <button class="icon-btn" id="btn-menu-sound" title="Toggle Audio">🔊</button>
+
+          <!-- Hanging Level Signpost (Opens Descent Map) -->
+          <button class="level-signpost" id="btn-open-levels" title="Open Descent Map">
+            <span class="sign-rope"></span>
+            <span class="sign-board" id="sign-level-num">1</span>
+          </button>
+
+          <!-- Top-Right Stacked Stat/Currency Bars -->
+          <div class="menu-top-right">
+            <button class="stat-bar-pill" id="btn-play-endless" title="Dive Endless Abyss">
+              <span class="bar-val" id="stat-endless-depth">0m</span>
+              <span class="bar-icon cyan">∞</span>
+            </button>
+            <div class="stat-bar-pill" id="menu-pearls-pill">
+              <span class="bar-val" id="menu-pearls">0</span>
+              <svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
+            </div>
           </div>
         </div>
 
-        <div class="menu-center">
-          <div class="pill-badge">YOUTUBE PLAYABLES EDITION</div>
-          <h1 class="hero-title">ABYSS DROPPER</h1>
-          <p class="hero-subtitle">Dive through themed chasms &amp; hit the water landing pool</p>
+        <!-- Upper-Center Stacked Arcade Logo + Best Score -->
+        <div class="menu-center arcade-header">
+          <div class="arcade-logo">
+            <div class="logo-top">ABYSS</div>
+            <div class="logo-bottom-row">
+              <svg class="pear-icon logo-pear left" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
+              <span class="logo-bottom">DROPPER</span>
+              <svg class="pear-icon logo-pear right" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
+            </div>
+          </div>
 
-          <!-- Collapsible Daily Mission Pill -->
-          <div class="mission-pill" id="mission-pill">
-            <button class="mission-toggle" id="btn-mission-toggle" type="button">
-              <span class="mission-summary" id="mission-summary">🎯 Mission: Fall 500m...</span>
-              <span class="mission-chevron" id="mission-chevron">▾</span>
+          <div class="trophy-row">
+            <span class="trophy-icon">🏆</span>
+            <span class="trophy-score" id="stat-best-score">0</span>
+            <span class="levels-mini" id="stat-levels-cleared">0/6</span>
+          </div>
+        </div>
+
+        <!-- Open Interactive Center Stage (Tap Anywhere to Launch Dive!) -->
+        <button class="tap-stage-cta" id="btn-play-campaign" type="button">
+          <div class="tap-cue">
+            <span class="tap-ripple"></span>
+            <svg class="tap-hand-svg" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M13 4a2.2 2.2 0 0 1 2.2 2.2v7.6l1.3-.4a2 2 0 0 1 2.4 1.2l.4.9 1.4-.3a2 2 0 0 1 2.3 1.4l.3 1.2 1.2-.1a2 2 0 0 1 2.1 2l-.2 4.6a6.5 6.5 0 0 1-6.5 6.2h-3.6a6 6 0 0 1-4.8-2.4l-3.7-4.9a2 2 0 0 1 3.1-2.5l1.3 1.4V6.2A2.2 2.2 0 0 1 13 4z" fill="#F4F6F8" stroke="#0D1117" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="tap-label" id="btn-play-campaign-label">TAP TO DIVE • LV 1</span>
+          <span class="tap-sub" id="btn-play-campaign-sub">Sunlit Cenote • 420m</span>
+        </button>
+
+        <!-- Bottom Arcade Dock -->
+        <div class="menu-bottom-dock">
+          <div class="dock-top-row">
+            <div class="dock-tabs">
+              <button class="dock-tab purple active" id="dock-tab-0" type="button" title="Hydro-Fins">🪽</button>
+              <button class="dock-tab amber" id="dock-tab-1" type="button" title="Abyss Shield">🛡️</button>
+              <button class="dock-tab cyan" id="dock-tab-2" type="button" title="Endless Abyss">∞</button>
+            </div>
+            <button class="hex-btn emerald shop-hex" id="btn-open-shop" title="Gear &amp; Spirit Skins">
+              <svg class="hex-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 15.37 5.48 17 7 17h12v-2H7.42c-.14 0-.25-.11-.26-.24z" fill="#F4F6F8"/></svg>
+              <span class="badge-dot hidden" id="shop-badge">!</span>
             </button>
-            <div class="mission-body hidden" id="mission-body">
-              <div class="mission-desc" id="mission-desc">Fall 500m in a dive without taking a hit</div>
-              <div class="mission-progress-row">
-                <div class="mission-track">
-                  <div class="mission-fill" id="mission-fill"></div>
-                </div>
-                <span class="mission-count" id="mission-count">0/500</span>
+          </div>
+
+          <div class="dock-tray">
+            <div class="dock-info">
+              <span class="dock-info-icon" id="dock-info-icon">🪽</span>
+              <div class="dock-info-text">
+                <strong id="dock-info-title">Hydro-Fins</strong>
+                <span id="dock-info-sub">Lv 0/5</span>
               </div>
-              <button class="btn-reward mission-claim hidden" id="btn-claim-mission" type="button">
-                🎁 Claim +75 Pears
-              </button>
             </div>
-          </div>
-
-          <div class="stat-grid">
-            <div class="stat-card">
-              <div class="stat-label">BEST SCORE</div>
-              <div class="stat-value" id="stat-best-score">0</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">ENDLESS</div>
-              <div class="stat-value accent-cyan" id="stat-endless-depth">0m</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-label">LEVELS</div>
-              <div class="stat-value accent-emerald" id="stat-levels-cleared">0/6</div>
-            </div>
-          </div>
-
-          <div class="cta-stack">
-            <button class="btn-primary" id="btn-play-campaign">
-              <span id="btn-play-campaign-label">DIVE LEVEL 1</span>
-              <span class="btn-sub" id="btn-play-campaign-sub">Sunlit Cenote • 420m</span>
-            </button>
-            <button class="btn-endless" id="btn-play-endless">
-              <span>ENDLESS ABYSS</span>
-              <span class="btn-sub">Infinite Biomes • Checkpoints Every 350m</span>
+            <button class="gold-slab-btn" id="btn-dock-action" type="button">
+              <svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
+              <span id="dock-action-label">45</span>
             </button>
           </div>
-
-          <div class="secondary-row">
-            <button class="btn-secondary" id="btn-open-levels">🗺️ Levels (6)</button>
-            <button class="btn-secondary" id="btn-open-shop">
-              ⚙️ Gear &amp; Skins <span class="badge-dot hidden" id="shop-badge">!</span>
-            </button>
-          </div>
-
-          <p class="controls-hint">
-            Desktop: <b>WASD / Arrows</b> to steer • <b>Space</b> Aero-Brake &nbsp;|&nbsp; Mobile: <b>Drag</b> anywhere • Hold <b>BRAKE</b>
-          </p>
         </div>
       </div>
 

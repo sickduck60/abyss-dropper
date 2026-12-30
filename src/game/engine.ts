@@ -718,19 +718,20 @@ export class AbyssEngine {
     this.playerX = 0;
     this.playerY = 0;
     this.playerZ = 0;
-    this.diverGroup.visible = false;
+    this.diverGroup.visible = true;
+    this.diverGroup.rotation.set(0, Math.PI, 0);
     this.reticleMesh.visible = false;
     this.applyBiomeTheme('biolume');
     this.applyEquippedSkin();
 
-    // Populate passive falling Spirit-Wisp Pears for interactive title background
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + i * 0.4;
-      const rad = 2.4 + (i % 4) * 1.9;
+    // Populate passive falling Spirit-Wisp Pears inside the abyss corridor
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + i * 0.4;
+      const rad = 2.6 + (i % 4) * 1.8;
       this.spawnPearlLine({
-        y: -i * 6,
+        y: -i * 6 - 4,
         x: Math.cos(a) * rad,
-        z: Math.sin(a) * rad,
+        z: Math.sin(a) * rad - 4,
         count: 1,
         tier: i % 7 === 0 ? 'crystal' : i % 3 === 0 ? 'ember' : 'standard',
       });
@@ -781,6 +782,7 @@ export class AbyssEngine {
     }
     this.buildWaterLandingPool(level.pool, BIOME_THEMES[level.biome]);
 
+    this.diverGroup.rotation.set(0, 0, 0);
     this.diverGroup.visible = this.cameraMode === 'pod';
     this.reticleMesh.visible = true;
     this.emitHud();
@@ -825,6 +827,7 @@ export class AbyssEngine {
     this.nextCheckpointDepth = 350;
     this.fillEndlessAhead();
 
+    this.diverGroup.rotation.set(0, 0, 0);
     this.diverGroup.visible = this.cameraMode === 'pod';
     this.reticleMesh.visible = true;
     this.emitHud();
@@ -858,6 +861,7 @@ export class AbyssEngine {
       }
     }
 
+    this.diverGroup.rotation.set(0, 0, 0);
     this.diverGroup.visible = this.cameraMode === 'pod';
     this.reticleMesh.visible = true;
     this.onToast?.('RESCUE SHIELD ACTIVE!', '#22d3ee');
@@ -1575,25 +1579,54 @@ export class AbyssEngine {
   }
 
   private updateMenuShowcase(dt: number): void {
-    this.playerY -= 14 * dt;
+    this.playerY -= 12 * dt;
     this.updateShaftWrapping();
     this.updateSpeedLines(dt);
 
-    // Recycle passive falling/bouncing pears in title showcase
+    // Cute chibi spirit hovers playfully in the lower-center foreground facing the player
+    const bobY = Math.sin(this.elapsedTotal * 3.2) * 0.22;
+    this.diverGroup.visible = true;
+    this.diverGroup.position.set(
+      this.menuPointerX * 0.45,
+      this.playerY - 1.35 + bobY,
+      1.6
+    );
+    this.diverGroup.rotation.set(
+      -0.18 + this.menuPointerY * 0.12,
+      Math.PI + this.menuPointerX * 0.28,
+      Math.sin(this.elapsedTotal * 1.8) * 0.06
+    );
+    this.shieldBubble.visible = false;
+    this.cloakMesh.scale.set(1.02, 1.0, 1.02);
+    this.cloakHem.scale.set(1.02, 1.02, 1);
+    this.cloakTailLeft.rotation.x = 0.28 + Math.sin(this.elapsedTotal * 8) * 0.18;
+    this.cloakTailRight.rotation.x = 0.28 + Math.cos(this.elapsedTotal * 8) * 0.18;
+    this.footLeft.position.y = -0.76 + Math.sin(this.elapsedTotal * 8) * 0.05;
+    this.footRight.position.y = -0.76 - Math.sin(this.elapsedTotal * 8) * 0.05;
+    this.coreCrystal.rotation.y += dt * 2.4;
+    this.coreHalo.rotation.x += dt * 2.6;
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= -0.12) this.blinkTimer = 2.4 + Math.random() * 1.6;
+    const eyeScaleY = this.blinkTimer < 0 ? 0.14 : 1.0;
+    this.leftEyeGroup.scale.y = eyeScaleY;
+    this.rightEyeGroup.scale.y = eyeScaleY;
+    this.diverLight.position.set(0, this.playerY, 2.2);
+
+    // Recycle passive falling Spirit-Wisp Pears in background corridor
     for (const p of this.activePearls) {
       p.mesh.rotation.y += 1.9 * dt;
       p.leaf.rotation.z = -0.55 + Math.sin(this.elapsedTotal * 10 + p.phase) * 0.28;
       p.mesh.position.x =
-        p.baseX + Math.sin(this.elapsedTotal * 1.4 + p.phase) * 0.6 + this.menuPointerX * 1.5;
-      if (p.mesh.position.y > this.playerY + 26) {
-        p.mesh.position.y = this.playerY - 70 - Math.random() * 14;
+        p.baseX + Math.sin(this.elapsedTotal * 1.4 + p.phase) * 0.6 + this.menuPointerX * 1.2;
+      if (p.mesh.position.y > this.playerY + 18) {
+        p.mesh.position.y = this.playerY - 68 - Math.random() * 14;
       }
     }
 
-    const targetCamX = Math.sin(this.elapsedTotal * 0.35) * 3.2 + this.menuPointerX * 2.2;
-    const targetCamZ = Math.cos(this.elapsedTotal * 0.35) * 3.2 + this.menuPointerY * 1.4;
-    this.camera.position.set(targetCamX, this.playerY + 12, targetCamZ);
-    this.camera.lookAt(this.menuPointerX * 1.2, this.playerY - 30, 0);
+    this.camera.fov = 66;
+    this.camera.updateProjectionMatrix();
+    this.camera.position.set(this.menuPointerX * 0.7, this.playerY + 2.2, 5.8);
+    this.camera.lookAt(this.menuPointerX * 0.35, this.playerY - 2.6, -4);
   }
 
   private updateObstaclesAndCollisions(prevY: number): void {
@@ -2120,7 +2153,8 @@ export class AbyssEngine {
       this.diverGroup.visible =
         this.cameraMode === 'pod' && Math.floor(this.invulnTimer * 14) % 2 === 0;
     } else {
-      this.diverGroup.visible = this.cameraMode === 'pod';
+      this.diverGroup.rotation.set(0, 0, 0);
+    this.diverGroup.visible = this.cameraMode === 'pod';
     }
 
     this.shieldBubble.visible = this.shields > 0;
