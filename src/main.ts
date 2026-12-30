@@ -124,7 +124,7 @@ function refreshSoundLabels(): void {
 
 function refreshCamLabels(): void {
   const mode = saveManager.get().cameraMode;
-  const label = mode === 'pod' ? '🎥 Pod' : '🎥 1P';
+  const label = mode === 'pod' ? '🎥 Spirit' : '🎥 1P';
   $('btn-menu-cam').textContent = label;
   $('btn-hud-cam').textContent = label;
 }

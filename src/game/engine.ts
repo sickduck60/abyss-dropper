@@ -119,8 +119,17 @@ export class AbyssEngine {
   private particleGroup = new THREE.Group();
   private speedLinesGroup = new THREE.Group();
 
-  // Diver pod & reticle
+  // Hooded spirit & fragile core
   private diverGroup = new THREE.Group();
+  private cloakMesh!: THREE.Mesh;
+  private cloakHem!: THREE.Mesh;
+  private cloakTailLeft!: THREE.Mesh;
+  private cloakTailRight!: THREE.Mesh;
+  private coreGroup = new THREE.Group();
+  private coreCrystal!: THREE.Mesh;
+  private coreHalo!: THREE.Mesh;
+  private coreGlowSprite!: THREE.Sprite;
+  private emberSparkTimer = 0;
   private shieldBubble!: THREE.Mesh;
   private reticleMesh!: THREE.Mesh;
 
@@ -306,55 +315,129 @@ export class AbyssEngine {
   }
 
   private buildDiverPod(): void {
-    // Sleek futuristic abyss diver capsule
-    const bodyGeo = new THREE.CapsuleGeometry(0.46, 0.72, 8, 16);
-    const bodyMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      emissive: 0x0ea5e9,
-      emissiveIntensity: 0.35,
-      roughness: 0.25,
-      metalness: 0.65,
-    });
-    const body = new THREE.Mesh(bodyGeo, bodyMat);
-    this.diverGroup.add(body);
-
-    // Glowing visor band
-    const visorGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.26, 16);
-    const visorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const visor = new THREE.Mesh(visorGeo, visorMat);
-    visor.position.y = -0.25;
-    this.diverGroup.add(visor);
-
-    // Twin hydro-fins
-    const finGeo = new THREE.BoxGeometry(1.75, 0.12, 0.42);
-    const finMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      emissive: 0x38bdf8,
+    const cloakMat = new THREE.MeshStandardMaterial({
+      color: 0x221b3a,
+      emissive: 0x1e1b4b,
       emissiveIntensity: 0.45,
-      metalness: 0.5,
-      roughness: 0.3,
+      roughness: 0.72,
+      metalness: 0.12,
+      side: THREE.DoubleSide,
     });
-    const fins = new THREE.Mesh(finGeo, finMat);
-    fins.position.y = 0.12;
-    this.diverGroup.add(fins);
-
-    // Top thruster core glow
-    const jetGeo = new THREE.ConeGeometry(0.28, 0.8, 12);
-    const jetMat = new THREE.MeshBasicMaterial({
-      color: 0x7dd3fc,
+    const trimMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
       transparent: true,
       opacity: 0.85,
     });
-    const jet = new THREE.Mesh(jetGeo, jetMat);
-    jet.position.y = 0.88;
-    this.diverGroup.add(jet);
 
-    // Shield bubble
-    const shieldGeo = new THREE.SphereGeometry(1.08, 18, 14);
+    // Oversized billowing cloak (flares wide around the small spirit)
+    const cloakGeo = new THREE.CylinderGeometry(0.36, 1.08, 1.28, 16, 4, true);
+    this.cloakMesh = new THREE.Mesh(cloakGeo, cloakMat);
+    this.cloakMesh.position.y = -0.14;
+    this.diverGroup.add(this.cloakMesh);
+
+    // Luminous ember-gold hem around the oversized cloak
+    const hemGeo = new THREE.TorusGeometry(1.06, 0.042, 6, 30);
+    this.cloakHem = new THREE.Mesh(hemGeo, trimMat);
+    this.cloakHem.rotation.x = Math.PI / 2;
+    this.cloakHem.position.y = -0.76;
+    this.diverGroup.add(this.cloakHem);
+
+    // Hooded head & pointed hood tip
+    const hoodGroup = new THREE.Group();
+    hoodGroup.position.set(0, 0.46, 0);
+
+    const hoodDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.41, 16, 12),
+      cloakMat
+    );
+    hoodGroup.add(hoodDome);
+
+    const hoodTip = new THREE.Mesh(
+      new THREE.ConeGeometry(0.31, 0.72, 12),
+      cloakMat
+    );
+    hoodTip.position.set(0, 0.34, 0.24);
+    hoodTip.rotation.x = 0.65;
+    hoodGroup.add(hoodTip);
+
+    // Dark face cavity + twin glowing ember eyes
+    const faceShadow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0x05050a })
+    );
+    faceShadow.position.set(0, -0.06, -0.12);
+    hoodGroup.add(faceShadow);
+
+    const eyeGeo = new THREE.SphereGeometry(0.072, 8, 8);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.position.set(-0.13, -0.06, -0.4);
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.position.set(0.13, -0.06, -0.4);
+    hoodGroup.add(leftEye, rightEye);
+
+    this.diverGroup.add(hoodGroup);
+
+    // Two trailing cloth scarf/cloak tails fluttering upward in the dive updraft
+    const tailGeo = new THREE.BoxGeometry(0.24, 1.15, 0.04);
+    tailGeo.translate(0, 0.57, 0);
+    this.cloakTailLeft = new THREE.Mesh(tailGeo, cloakMat);
+    this.cloakTailLeft.position.set(-0.24, 0.35, 0.28);
+    this.cloakTailRight = new THREE.Mesh(tailGeo, cloakMat);
+    this.cloakTailRight.position.set(0.24, 0.35, 0.28);
+    this.diverGroup.add(this.cloakTailLeft, this.cloakTailRight);
+
+    // Fragile glowing ember-core carried in front of the spirit
+    this.coreGroup.position.set(0, -0.46, -0.52);
+
+    this.coreCrystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.31, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf97316,
+        emissiveIntensity: 1.4,
+        roughness: 0.12,
+        metalness: 0.35,
+      })
+    );
+    this.coreGroup.add(this.coreCrystal);
+
+    const innerCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    this.coreGroup.add(innerCore);
+
+    this.coreHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.46, 0.028, 6, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: 0.9,
+      })
+    );
+    this.coreGroup.add(this.coreHalo);
+
+    this.coreGlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: getParticleGlowTexture(),
+        color: 0xfb923c,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      })
+    );
+    this.coreGlowSprite.scale.setScalar(1.65);
+    this.coreGroup.add(this.coreGlowSprite);
+
+    this.diverGroup.add(this.coreGroup);
+
+    // Fragile-core ward bubble (when Shield upgrade is active)
+    const shieldGeo = new THREE.SphereGeometry(1.16, 18, 14);
     const shieldMat = new THREE.MeshBasicMaterial({
-      color: 0x22d3ee,
+      color: 0x38bdf8,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.22,
       wireframe: true,
     });
     this.shieldBubble = new THREE.Mesh(shieldGeo, shieldMat);
@@ -362,12 +445,12 @@ export class AbyssEngine {
 
     this.scene.add(this.diverGroup);
 
-    // Downward projected alignment reticle ring
+    // Downward projected alignment reticle ring (warm ember-cyan)
     const retGeo = new THREE.RingGeometry(0.62, 0.84, 28);
     const retMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0xfde047,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.82,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -416,7 +499,7 @@ export class AbyssEngine {
     this.hazardMat.emissive.setHex(theme.hazardColor);
 
     this.dirLight.color.setHex(theme.lightColor);
-    this.diverLight.color.setHex(theme.waterGlowColor);
+    this.diverLight.color.setHex(0xfbbf24);
   }
 
   public setCameraMode(mode: CameraMode): void {
@@ -1322,7 +1405,7 @@ export class AbyssEngine {
       this.shakeIntensity = 0.55;
       soundEngine.playShieldBreak();
       this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x22d3ee, 28);
-      this.onToast?.('SHIELD ABSORBED IMPACT!', '#22d3ee');
+      this.onToast?.('WARD PROTECTED CORE!', '#22d3ee');
       return;
     }
 
@@ -1333,7 +1416,7 @@ export class AbyssEngine {
     this.diverGroup.visible = false;
     this.reticleMesh.visible = false;
     soundEngine.playCrash();
-    this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0xfb7185, 42);
+    this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0xfb923c, 42);
 
     const totalDepth = this.activeLevel ? this.activeLevel.depth : 0;
     const depthReached = this.activeLevel
@@ -1467,14 +1550,50 @@ export class AbyssEngine {
     this.diverGroup.position.set(this.playerX, this.playerY, this.playerZ);
     this.diverGroup.rotation.z = THREE.MathUtils.lerp(
       this.diverGroup.rotation.z,
-      -this.velX * 0.032,
+      -this.velX * 0.036,
       Math.min(1, dt * 12)
     );
     this.diverGroup.rotation.x = THREE.MathUtils.lerp(
       this.diverGroup.rotation.x,
-      this.velZ * 0.032,
+      this.velZ * 0.036,
       Math.min(1, dt * 12)
     );
+
+    // Oversized cloak flares out like a billowing parachute when Aero-Braking
+    const targetCloakSpread = isBraking ? 1.28 : 1.0 + Math.sin(this.elapsedTotal * 9) * 0.035;
+    const targetCloakHeight = isBraking ? 0.86 : 1.0;
+    this.cloakMesh.scale.set(targetCloakSpread, targetCloakHeight, targetCloakSpread);
+    this.cloakHem.scale.set(targetCloakSpread, targetCloakSpread, 1);
+
+    // Flutter trailing scarf/cloak ribbons in the upward rush of air
+    const flutterSpeed = 10 + this.fallSpeed * 0.14;
+    this.cloakTailLeft.rotation.x = 0.25 + Math.sin(this.elapsedTotal * flutterSpeed) * 0.22;
+    this.cloakTailLeft.rotation.z = 0.18 + Math.cos(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
+    this.cloakTailRight.rotation.x = 0.25 + Math.cos(this.elapsedTotal * flutterSpeed) * 0.22;
+    this.cloakTailRight.rotation.z = -0.18 - Math.sin(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
+
+    // Fragile ember core gentle float, spin & pulse
+    const pulseCore = 1 + Math.sin(this.elapsedTotal * 7) * 0.1;
+    this.coreCrystal.rotation.y += dt * 2.8;
+    this.coreCrystal.rotation.x += dt * 1.4;
+    this.coreCrystal.scale.setScalar(pulseCore);
+    this.coreHalo.rotation.x += dt * 3.2;
+    this.coreHalo.rotation.y -= dt * 2.1;
+    this.coreGlowSprite.scale.setScalar(1.55 + Math.sin(this.elapsedTotal * 8) * 0.22);
+
+    // Subtle rising ember sparks from the spirit's core & cloak
+    this.emberSparkTimer += dt;
+    if (this.emberSparkTimer >= 0.075 && this.cameraMode === 'pod') {
+      this.emberSparkTimer = 0;
+      this.spawnBurst(
+        this.playerX + (Math.random() - 0.5) * 0.65,
+        this.playerY + 0.3,
+        this.playerZ + (Math.random() - 0.5) * 0.65,
+        0xfbbf24,
+        1,
+        0.28
+      );
+    }
 
     if (this.invulnTimer > 0) {
       this.diverGroup.visible =
@@ -1488,7 +1607,7 @@ export class AbyssEngine {
       this.shieldBubble.rotation.y += dt * 1.4;
     }
 
-    this.diverLight.position.set(this.playerX, this.playerY + 2, this.playerZ);
+    this.diverLight.position.set(this.playerX, this.playerY + 1.5, this.playerZ);
 
     // Project downward alignment reticle onto nearest upcoming obstacle or water surface
     let targetY = this.mode === 'level' ? 0.25 : this.playerY - 40;
