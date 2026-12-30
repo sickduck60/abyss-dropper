@@ -48,6 +48,7 @@ let currentMode: 'level' | 'endless' = 'level';
 let currentLevelId = 1;
 let userPaused = false;
 let toastTimeout = 0;
+let retryBreatheTimeout = 0;
 let scorePopAnim: Animation | null = null;
 let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
@@ -77,6 +78,8 @@ async function bootstrap(): Promise<void> {
       screenBoot.classList.remove('active');
       screenMenu.classList.add('active');
       refreshMenuUI();
+      const menuCenter = screenMenu.querySelector('.menu-center') as HTMLElement | null;
+      if (menuCenter) slamElement(menuCenter);
       ytPlayables.signalGameReady();
     }, 180);
   };
@@ -194,15 +197,99 @@ function closeAllModals(): void {
   modalGameOver.classList.add('hidden');
 }
 
+function slamElement(el: HTMLElement): void {
+  el.animate(
+    [
+      {
+        opacity: 0.35,
+        transform: 'translateY(-55vh) scaleX(0.95) scaleY(1.06)',
+        offset: 0,
+        easing: 'cubic-bezier(0.55, 0.05, 0.9, 0.3)',
+      },
+      {
+        opacity: 1,
+        transform: 'translateY(10px) scaleX(1.04) scaleY(0.95)',
+        offset: 0.68,
+      },
+      {
+        opacity: 1,
+        transform: 'translateY(-4px) scaleX(0.99) scaleY(1.02)',
+        offset: 0.86,
+      },
+      {
+        opacity: 1,
+        transform: 'translateY(0) scale(1, 1)',
+        offset: 1,
+      },
+    ],
+    { duration: 350, easing: 'ease-out', fill: 'none' }
+  );
+}
+
+function openModalWithSlam(backdrop: HTMLElement): void {
+  backdrop.classList.remove('hidden');
+  const card = backdrop.querySelector('.modal-card') as HTMLElement | null;
+  if (card) slamElement(card);
+}
+
+function animateSlotBar(
+  fillEl: HTMLElement,
+  confettiHost: HTMLElement,
+  targetPct: number,
+  crossedThreshold: boolean
+): void {
+  const clamped = Math.max(4, Math.min(100, Math.round(targetPct)));
+  confettiHost.innerHTML = '';
+  fillEl.animate(
+    [
+      { width: '0%', offset: 0 },
+      { width: `${clamped}%`, offset: 1 },
+    ],
+    { duration: 430, easing: 'cubic-bezier(0.18, 0.88, 0.32, 1)', fill: 'forwards' }
+  );
+
+  if (crossedThreshold) {
+    window.setTimeout(() => {
+      const colors = ['#FFD166', '#FF9F1C', '#7CE8FF', '#FFF3B0'];
+      for (let i = 0; i < 14; i++) {
+        const spark = document.createElement('span');
+        spark.className = 'ui-spark';
+        spark.style.left = `${clamped}%`;
+        spark.style.background = colors[i % colors.length];
+        confettiHost.appendChild(spark);
+
+        const angle = (i / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+        const dist = 18 + Math.random() * 28;
+        const tx = Math.cos(angle) * dist;
+        const ty = Math.sin(angle) * dist - 8;
+        spark.animate(
+          [
+            { opacity: 1, transform: 'translate(-50%, -50%) scale(1.2) rotate(0deg)' },
+            {
+              opacity: 0,
+              transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0.3) rotate(${Math.round(Math.random() * 180)}deg)`,
+            },
+          ],
+          { duration: 460, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' }
+        );
+      }
+    }, 360);
+  }
+}
+
 function exitToMenu(): void {
   soundEngine.playClick();
   userPaused = false;
+  window.clearTimeout(retryBreatheTimeout);
+  $('btn-go-retry').classList.remove('breathing');
   closeAllModals();
   screenHud.classList.add('hidden');
   screenMenu.classList.add('active');
   engine.setPaused(false);
   engine.returnToMenuShowcase();
   refreshMenuUI();
+  const menuCenter = screenMenu.querySelector('.menu-center') as HTMLElement | null;
+  if (menuCenter) slamElement(menuCenter);
 }
 
 function updateHudUI(hud: HudSnapshot): void {
@@ -316,17 +403,19 @@ function showToast(text: string, color = '#38bdf8', momentum = false): void {
 async function handleLevelClear(res: LevelClearResult): Promise<void> {
   lastClearResult = res;
   const save = saveManager.get();
+  const prevBest = save.levelBestScores[String(res.levelId)] ?? 0;
+  const newlyUnlocked =
+    res.levelId >= save.unlockedLevel && res.levelId < HANDCRAFTED_LEVELS.length;
+  const beatBest = res.score > prevBest;
+
   save.pearls += res.pearls;
   save.highScore = Math.max(save.highScore, res.score);
-  save.levelBestScores[String(res.levelId)] = Math.max(
-    save.levelBestScores[String(res.levelId)] ?? 0,
-    res.score
-  );
+  save.levelBestScores[String(res.levelId)] = Math.max(prevBest, res.score);
   save.levelStars[String(res.levelId)] = Math.max(
     save.levelStars[String(res.levelId)] ?? 0,
     res.stars
   );
-  if (res.levelId >= save.unlockedLevel && res.levelId < HANDCRAFTED_LEVELS.length) {
+  if (newlyUnlocked) {
     save.unlockedLevel = res.levelId + 1;
   }
 
@@ -340,6 +429,15 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
   $('clear-pearls').textContent = `+${res.pearls}`;
   $('clear-nearmiss').textContent = `${res.nearMisses}`;
 
+  const targetScore = Math.max(res.score, prevBest, 1000);
+  const slotPct = beatBest || newlyUnlocked ? 100 : (res.score / targetScore) * 100;
+  $('clear-slot-label').textContent = newlyUnlocked
+    ? `LEVEL ${res.levelId + 1} UNLOCKED!`
+    : beatBest
+      ? 'NEW BEST SCORE!'
+      : `BEST SCORE (${prevBest})`;
+  $('clear-slot-value').textContent = `${Math.round(slotPct)}%`;
+
   const dblBtn = $('btn-double-pearls') as HTMLButtonElement;
   dblBtn.disabled = false;
   dblBtn.textContent = `🎬 Watch Ad for 2× Pears (+${res.pearls})`;
@@ -351,12 +449,21 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
       ? `LEVEL ${res.levelId + 1} →`
       : 'ENDLESS ABYSS →';
 
-  modalClear.classList.remove('hidden');
+  openModalWithSlam(modalClear);
+  animateSlotBar(
+    $('clear-slot-fill'),
+    $('clear-slot-confetti'),
+    slotPct,
+    newlyUnlocked || beatBest
+  );
 }
 
 async function handleGameOver(res: GameOverResult): Promise<void> {
   lastGameOverResult = res;
   const save = saveManager.get();
+  const prevEndlessBest = save.endlessBestScore;
+  const beatEndless = res.mode === 'endless' && res.score > prevEndlessBest;
+
   save.pearls += res.pearls;
   save.highScore = Math.max(save.highScore, res.score);
   if (res.mode === 'endless') {
@@ -375,6 +482,20 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   $('go-pearls').textContent = `+${res.pearls}`;
   $('go-nearmiss').textContent = `${res.nearMisses}`;
 
+  let slotPct = 0;
+  if (res.mode === 'level' && res.totalDepth > 0) {
+    slotPct = (res.depthReached / res.totalDepth) * 100;
+    $('go-slot-label').textContent = 'DEPTH TO POOL';
+    $('go-slot-value').textContent = `${Math.round(slotPct)}%`;
+  } else {
+    const goal = Math.max(500, prevEndlessBest);
+    slotPct = beatEndless ? 100 : (res.score / goal) * 100;
+    $('go-slot-label').textContent = beatEndless
+      ? 'NEW ENDLESS BEST!'
+      : `ENDLESS BEST (${goal})`;
+    $('go-slot-value').textContent = `${Math.round(slotPct)}%`;
+  }
+
   const reviveBtn = $('btn-revive-ad') as HTMLButtonElement;
   if (res.canRevive) {
     reviveBtn.classList.remove('hidden');
@@ -384,7 +505,20 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
     reviveBtn.classList.add('hidden');
   }
 
-  modalGameOver.classList.remove('hidden');
+  const retryBtn = $('btn-go-retry');
+  retryBtn.classList.remove('breathing');
+  window.clearTimeout(retryBreatheTimeout);
+  retryBreatheTimeout = window.setTimeout(() => {
+    retryBtn.classList.add('breathing');
+  }, 500);
+
+  openModalWithSlam(modalGameOver);
+  animateSlotBar(
+    $('go-slot-fill'),
+    $('go-slot-confetti'),
+    slotPct,
+    beatEndless
+  );
 }
 
 function renderLevelsModal(): void {
@@ -472,7 +606,7 @@ function wireButtons(): void {
   $('btn-open-levels').onclick = () => {
     soundEngine.playClick();
     renderLevelsModal();
-    modalLevels.classList.remove('hidden');
+    openModalWithSlam(modalLevels);
   };
   $('btn-close-levels').onclick = () => {
     soundEngine.playClick();
@@ -482,7 +616,7 @@ function wireButtons(): void {
   $('btn-open-shop').onclick = () => {
     soundEngine.playClick();
     renderShopModal();
-    modalShop.classList.remove('hidden');
+    openModalWithSlam(modalShop);
   };
   $('btn-close-shop').onclick = () => {
     soundEngine.playClick();
@@ -510,7 +644,7 @@ function wireButtons(): void {
     soundEngine.playClick();
     userPaused = true;
     engine.setPaused(true);
-    modalPause.classList.remove('hidden');
+    openModalWithSlam(modalPause);
   };
 
   $('btn-resume').onclick = () => {
@@ -579,6 +713,8 @@ function wireButtons(): void {
 
   $('btn-go-retry').onclick = async () => {
     soundEngine.playClick();
+    window.clearTimeout(retryBreatheTimeout);
+    $('btn-go-retry').classList.remove('breathing');
     await ytPlayables.requestInterstitialAd('game_over_retry', true);
     if (currentMode === 'level') startLevelRun(currentLevelId);
     else startEndlessRun();
