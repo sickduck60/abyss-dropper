@@ -285,6 +285,7 @@ async function bootstrap(): Promise<void> {
 
     soundEngine.init(save.mutedByUser);
     engine.setCameraMode(save.cameraMode);
+    engine.applyEquippedSkin();
     await saveManager.persist();
 
     bootProgress.style.width = '100%';
