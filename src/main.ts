@@ -204,6 +204,11 @@ function populateLanguageSelect(currentLoc: LocaleCode): void {
 }
 
 function applyLocaleStrings(): void {
+  $('title-settings').textContent = `⚙️ ${t('settingsTitle')}`;
+  $('label-cam-setting').textContent = t('camSettingLabel');
+  $('sub-cam-setting').textContent = t('camSettingSub');
+  $('label-sound-setting').textContent = t('soundSettingLabel');
+  $('sub-sound-setting').textContent = t('soundSettingSub');
   $('label-lang').textContent = t('languageLabel');
   $('label-tab-tasks').textContent = t('tabTasks');
   $('label-tab-upgrades').textContent = t('tabUpgrades');
