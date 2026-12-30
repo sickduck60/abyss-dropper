@@ -1,3 +1,8 @@
+import '@fontsource/rubik/latin-800.css';
+import '@fontsource/rubik/latin-900.css';
+import '@fontsource/chakra-petch/latin-700.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
 import './style.css';
 import { soundEngine } from './audio/soundEngine';
 import { AbyssEngine, GameOverResult, HudSnapshot, LevelClearResult } from './game/engine';
@@ -221,10 +226,11 @@ function updateHudUI(hud: HudSnapshot): void {
   brakeBtn.classList.toggle('active', hud.isBraking);
 }
 
-function showToast(text: string, color = '#38bdf8'): void {
+function showToast(text: string, color = '#38bdf8', momentum = false): void {
   hudToast.textContent = text;
   hudToast.style.color = color;
   hudToast.style.borderColor = color;
+  hudToast.classList.toggle('momentum', momentum);
   hudToast.classList.add('show');
   window.clearTimeout(toastTimeout);
   toastTimeout = window.setTimeout(() => {

@@ -197,7 +197,7 @@ export class AbyssEngine {
   public onHudUpdate?: (hud: HudSnapshot) => void;
   public onLevelClear?: (res: LevelClearResult) => void;
   public onGameOver?: (res: GameOverResult) => void;
-  public onToast?: (text: string, color?: string) => void;
+  public onToast?: (text: string, color?: string, momentum?: boolean) => void;
   public onFirstFrame?: () => void;
 
   constructor(container: HTMLElement) {
@@ -1308,7 +1308,7 @@ export class AbyssEngine {
     const bonus = 50 * this.combo;
     this.score += bonus;
     soundEngine.playNearMiss();
-    this.onToast?.(`NEAR MISS! +${bonus} (${this.combo}x)`, '#facc15');
+    this.onToast?.(`CLOSE! +${bonus} (${this.combo}x)`, '#facc15', true);
   }
 
   private handleObstacleHit(reason: string): void {
