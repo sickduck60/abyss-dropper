@@ -13,7 +13,7 @@ import {
   getWallTexture,
   getWaterCausticTexture,
 } from './textures';
-import { BIOME_ORDER, BIOME_THEMES, BiomeId, BiomeTheme } from './themes';
+import { BIOME_ORDER, BIOME_THEMES, BiomeId, BiomeTheme, PALETTE } from './themes';
 
 export type GameMode = 'menu' | 'level' | 'endless';
 export type RunPhase = 'idle' | 'playing' | 'splashing' | 'crashed' | 'cleared';
@@ -127,9 +127,11 @@ export class AbyssEngine {
   private cloakTailRight!: THREE.Mesh;
   private coreGroup = new THREE.Group();
   private coreCrystal!: THREE.Mesh;
+  private coreMat!: THREE.MeshStandardMaterial;
   private coreHalo!: THREE.Mesh;
   private coreGlowSprite!: THREE.Sprite;
   private emberSparkTimer = 0;
+  private ambientDepthTimer = 0;
   private shieldBubble!: THREE.Mesh;
   private reticleMesh!: THREE.Mesh;
 
@@ -198,13 +200,14 @@ export class AbyssEngine {
   private ringDecorMat!: THREE.MeshBasicMaterial;
   private obstacleMat!: THREE.MeshStandardMaterial;
   private hazardMat!: THREE.MeshStandardMaterial;
+  private safeRingMat!: THREE.MeshBasicMaterial;
   private pearlGeo = new THREE.OctahedronGeometry(0.62, 1);
   private pearlMat = new THREE.MeshStandardMaterial({
-    color: 0xfef08a,
-    emissive: 0xf59e0b,
-    emissiveIntensity: 0.75,
+    color: PALETTE.warmGold,
+    emissive: PALETTE.emberAmber,
+    emissiveIntensity: 0.85,
     roughness: 0.15,
-    metalness: 0.6,
+    metalness: 0.55,
   });
 
   // Callbacks
@@ -272,27 +275,30 @@ export class AbyssEngine {
   private initMaterials(): void {
     this.wallMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.72,
-      metalness: 0.15,
+      roughness: 0.82,
+      metalness: 0.08,
       side: THREE.BackSide,
     });
     this.ringDecorMat = new THREE.MeshBasicMaterial({
-      color: 0x34d399,
+      color: 0x3b485c,
       transparent: true,
       opacity: 0.35,
     });
     this.obstacleMat = new THREE.MeshStandardMaterial({
-      color: 0x2d4f41,
-      emissive: 0x0b291e,
-      roughness: 0.42,
-      metalness: 0.35,
+      color: PALETTE.obstacleBody,
+      emissive: 0x0d1117,
+      roughness: 0.6,
+      metalness: 0.2,
     });
     this.hazardMat = new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x10b981,
-      emissiveIntensity: 0.8,
+      color: PALETTE.emberCrimson,
+      emissive: PALETTE.emberCrimson,
+      emissiveIntensity: 0.9,
       roughness: 0.25,
-      metalness: 0.4,
+      metalness: 0.35,
+    });
+    this.safeRingMat = new THREE.MeshBasicMaterial({
+      color: PALETTE.warmGold,
     });
   }
 
@@ -323,26 +329,26 @@ export class AbyssEngine {
 
   private buildDiverPod(): void {
     const cloakMat = new THREE.MeshStandardMaterial({
-      color: 0x221b3a,
-      emissive: 0x1e1b4b,
+      color: PALETTE.cloakCharcoal,
+      emissive: 0x281c11,
       emissiveIntensity: 0.45,
-      roughness: 0.72,
-      metalness: 0.12,
+      roughness: 0.78,
+      metalness: 0.1,
       side: THREE.DoubleSide,
     });
     const trimMat = new THREE.MeshBasicMaterial({
-      color: 0xfbbf24,
+      color: PALETTE.emberAmber,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.88,
     });
 
-    // Oversized billowing cloak (flares wide around the small spirit)
+    // Oversized billowing cloak (Tattered Charcoal #3B4252)
     const cloakGeo = new THREE.CylinderGeometry(0.36, 1.08, 1.28, 16, 4, true);
     this.cloakMesh = new THREE.Mesh(cloakGeo, cloakMat);
     this.cloakMesh.position.y = -0.14;
     this.diverGroup.add(this.cloakMesh);
 
-    // Luminous ember-gold hem around the oversized cloak
+    // Luminous ember-amber hem around the oversized cloak
     const hemGeo = new THREE.TorusGeometry(1.06, 0.042, 6, 30);
     this.cloakHem = new THREE.Mesh(hemGeo, trimMat);
     this.cloakHem.rotation.x = Math.PI / 2;
@@ -367,16 +373,16 @@ export class AbyssEngine {
     hoodTip.rotation.x = 0.65;
     hoodGroup.add(hoodTip);
 
-    // Dark face cavity + twin glowing ember eyes
+    // Dark face cavity + twin Pale Spectral Cyan eyes (#7CE8FF)
     const faceShadow = new THREE.Mesh(
       new THREE.SphereGeometry(0.32, 12, 10),
-      new THREE.MeshBasicMaterial({ color: 0x05050a })
+      new THREE.MeshBasicMaterial({ color: 0x05070b })
     );
     faceShadow.position.set(0, -0.06, -0.12);
     hoodGroup.add(faceShadow);
 
-    const eyeGeo = new THREE.SphereGeometry(0.072, 8, 8);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const eyeGeo = new THREE.SphereGeometry(0.074, 8, 8);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
     const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
     leftEye.position.set(-0.13, -0.06, -0.4);
     const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
@@ -394,31 +400,32 @@ export class AbyssEngine {
     this.cloakTailRight.position.set(0.24, 0.35, 0.28);
     this.diverGroup.add(this.cloakTailLeft, this.cloakTailRight);
 
-    // Fragile glowing ember-core carried in front of the spirit
+    // Fragile glowing ember-core (#FF9F1C -> #FFF3B0 on combo/speed)
     this.coreGroup.position.set(0, -0.46, -0.52);
 
+    this.coreMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.emberAmber,
+      emissive: PALETTE.emberAmber,
+      emissiveIntensity: 1.5,
+      roughness: 0.12,
+      metalness: 0.3,
+    });
     this.coreCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.31, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0xfef08a,
-        emissive: 0xf97316,
-        emissiveIntensity: 1.4,
-        roughness: 0.12,
-        metalness: 0.35,
-      })
+      new THREE.OctahedronGeometry(0.32, 0),
+      this.coreMat
     );
     this.coreGroup.add(this.coreCrystal);
 
     const innerCore = new THREE.Mesh(
       new THREE.SphereGeometry(0.16, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
+      new THREE.MeshBasicMaterial({ color: PALETTE.flameWhiteGold })
     );
     this.coreGroup.add(innerCore);
 
     this.coreHalo = new THREE.Mesh(
       new THREE.TorusGeometry(0.46, 0.028, 6, 24),
       new THREE.MeshBasicMaterial({
-        color: 0xfde047,
+        color: PALETTE.warmGold,
         transparent: true,
         opacity: 0.9,
       })
@@ -428,23 +435,23 @@ export class AbyssEngine {
     this.coreGlowSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: getParticleGlowTexture(),
-        color: 0xfb923c,
+        color: PALETTE.emberAmber,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.78,
         depthWrite: false,
       })
     );
-    this.coreGlowSprite.scale.setScalar(1.65);
+    this.coreGlowSprite.scale.setScalar(1.75);
     this.coreGroup.add(this.coreGlowSprite);
 
     this.diverGroup.add(this.coreGroup);
 
-    // Fragile-core ward bubble (when Shield upgrade is active)
+    // Fragile-core ward bubble (Spectral Cyan when Shield upgrade is active)
     const shieldGeo = new THREE.SphereGeometry(1.16, 18, 14);
     const shieldMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: PALETTE.spectralCyan,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.24,
       wireframe: true,
     });
     this.shieldBubble = new THREE.Mesh(shieldGeo, shieldMat);
@@ -452,12 +459,12 @@ export class AbyssEngine {
 
     this.scene.add(this.diverGroup);
 
-    // Downward projected alignment reticle ring (warm ember-cyan)
+    // Downward projected alignment reticle ring (Pale Spectral Cyan)
     const retGeo = new THREE.RingGeometry(0.62, 0.84, 28);
     const retMat = new THREE.MeshBasicMaterial({
-      color: 0xfde047,
+      color: PALETTE.spectralCyan,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.85,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
@@ -506,7 +513,7 @@ export class AbyssEngine {
     this.hazardMat.emissive.setHex(theme.hazardColor);
 
     this.dirLight.color.setHex(theme.lightColor);
-    this.diverLight.color.setHex(0xfbbf24);
+    this.diverLight.color.setHex(PALETTE.emberAmber);
   }
 
   public setCameraMode(mode: CameraMode): void {
@@ -711,11 +718,11 @@ export class AbyssEngine {
       mesh.position.y = thickness / 2;
       group.add(mesh);
 
-      // Luminous inner hole guide ring
+      // Luminous inner hole guide ring (Warm Gold #FFD166 for safe passage)
       const ringGeo = new THREE.TorusGeometry(bp.holeRadius, 0.2, 8, 36);
       const ringMat = isCheckpoint
-        ? new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        : this.hazardMat;
+        ? new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan })
+        : this.safeRingMat;
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = Math.PI / 2;
       ring.position.set(bp.holeX, thickness / 2 + 0.12, bp.holeZ);
@@ -759,7 +766,7 @@ export class AbyssEngine {
       for (const h of [bp.hole1, bp.hole2]) {
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(h.r, 0.19, 8, 28),
-          this.hazardMat
+          this.safeRingMat
         );
         ring.rotation.x = Math.PI / 2;
         ring.position.set(h.x, thickness / 2 + 0.12, h.z);
@@ -1246,10 +1253,50 @@ export class AbyssEngine {
     }
 
     this.updateShaftWrapping();
+    this.updateDepthEnvironment(dt);
     this.updateDiverVisuals(dt, isBraking);
     this.updateSpeedLines(dt);
     this.updateCamera(dt, isBraking);
     this.emitHud(isBraking);
+  }
+
+  private updateDepthEnvironment(dt: number): void {
+    const depth = this.activeLevel
+      ? Math.max(0, this.activeLevel.depth - this.playerY)
+      : Math.max(0, -this.playerY);
+
+    let targetFogHex: number = PALETTE.fogUpperChasm;
+    if (depth >= 1000) {
+      targetFogHex = PALETTE.fogMoltenCore;
+    } else if (depth >= 500) {
+      targetFogHex = PALETTE.fogBiolumeZone;
+    }
+
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.lerp(new THREE.Color(targetFogHex), Math.min(1, dt * 1.6));
+    }
+
+    // Ambient depth spores (500-1000m) and rising warm ash (1000m+)
+    this.ambientDepthTimer += dt;
+    if (depth >= 500 && this.ambientDepthTimer >= 0.08) {
+      this.ambientDepthTimer = 0;
+      const isMolten = depth >= 1000;
+      const color = isMolten
+        ? Math.random() < 0.7
+          ? PALETTE.emberAmber
+          : PALETTE.emberCrimson
+        : PALETTE.spectralCyan;
+      const angle = Math.random() * Math.PI * 2;
+      const rad = 3.5 + Math.random() * 8.5;
+      this.spawnBurst(
+        Math.cos(angle) * rad,
+        this.playerY - 14 - Math.random() * 14,
+        Math.sin(angle) * rad,
+        color,
+        1,
+        isMolten ? 0.55 : 0.2
+      );
+    }
   }
 
   private updateMenuShowcase(dt: number): void {
@@ -1416,9 +1463,9 @@ export class AbyssEngine {
     this.shakeIntensity = 0.65;
     this.shakeDirX = 0;
     this.shakeDirZ = 1;
-    this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x38bdf8, 22);
+    this.spawnBurst(this.playerX, this.playerY, this.playerZ, PALETTE.spectralCyan, 22);
     this.onScorePop?.();
-    this.onToast?.('DEPTH CHECKPOINT! +250 & +6 PEARLS', '#38bdf8');
+    this.onToast?.('DEPTH CHECKPOINT! +250 & +6 PEARLS', '#7CE8FF');
   }
 
   private triggerNearMiss(clearance: number): void {
@@ -1430,7 +1477,7 @@ export class AbyssEngine {
     soundEngine.playNearMiss();
     this.onScorePop?.();
     const word = clearance < 0.36 ? 'CLOSE!' : 'WHOOSH!';
-    const color = this.combo >= 8 ? '#f87171' : this.combo >= 5 ? '#fb923c' : '#fde047';
+    const color = this.combo >= 8 ? '#FF3B5C' : this.combo >= 5 ? '#FF9F1C' : '#FFD166';
     this.onNearMissCallout?.(`${word} +${bonus}`, color);
   }
 
@@ -1619,14 +1666,33 @@ export class AbyssEngine {
     this.cloakTailRight.rotation.x = 0.25 + Math.cos(this.elapsedTotal * flutterSpeed) * 0.22;
     this.cloakTailRight.rotation.z = -0.18 - Math.sin(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
 
-    // Fragile ember core gentle float, spin & pulse
-    const pulseCore = 1 + Math.sin(this.elapsedTotal * 7) * 0.1;
-    this.coreCrystal.rotation.y += dt * 2.8;
+    // Fragile ember core: #FF9F1C -> #FFF3B0 White-Gold Flame as speed/combo rises
+    const heat = THREE.MathUtils.clamp(
+      (this.combo - 1) / 5 + (this.fallSpeed - 34) / 36,
+      0,
+      1
+    );
+    const coreColor = new THREE.Color(PALETTE.emberAmber).lerp(
+      new THREE.Color(PALETTE.flameWhiteGold),
+      heat
+    );
+    if (this.invulnTimer > 0 && this.shields === 0) {
+      // Cracked-core warning pulse in Ember Crimson (#FF3B5C)
+      const pulseWarn = 0.5 + 0.5 * Math.sin(this.elapsedTotal * 26);
+      coreColor.lerp(new THREE.Color(PALETTE.emberCrimson), pulseWarn * 0.85);
+    }
+    this.coreMat.color.copy(coreColor);
+    this.coreMat.emissive.copy(coreColor);
+    (this.coreGlowSprite.material as THREE.SpriteMaterial).color.copy(coreColor);
+    this.diverLight.color.copy(coreColor);
+
+    const pulseCore = 1 + Math.sin(this.elapsedTotal * 7) * 0.1 + heat * 0.16;
+    this.coreCrystal.rotation.y += dt * (2.8 + heat * 2.2);
     this.coreCrystal.rotation.x += dt * 1.4;
     this.coreCrystal.scale.setScalar(pulseCore);
     this.coreHalo.rotation.x += dt * 3.2;
     this.coreHalo.rotation.y -= dt * 2.1;
-    this.coreGlowSprite.scale.setScalar(1.55 + Math.sin(this.elapsedTotal * 8) * 0.22);
+    this.coreGlowSprite.scale.setScalar(1.65 + heat * 0.5 + Math.sin(this.elapsedTotal * 8) * 0.22);
 
     // Subtle rising ember sparks from the spirit's core & cloak
     this.emberSparkTimer += dt;
@@ -1636,7 +1702,7 @@ export class AbyssEngine {
         this.playerX + (Math.random() - 0.5) * 0.65,
         this.playerY + 0.3,
         this.playerZ + (Math.random() - 0.5) * 0.65,
-        0xfbbf24,
+        heat > 0.5 ? PALETTE.flameWhiteGold : PALETTE.emberAmber,
         1,
         0.28
       );
