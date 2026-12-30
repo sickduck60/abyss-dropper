@@ -16,7 +16,7 @@
 
       <!-- Boot / Splash Screen -->
       <div id="screen-boot" class="overlay-screen active">
-        <div class="boot-card">
+        <div class="boot-card arcade-panel">
           <div class="pill-badge">3D DEEP-DIVE ARCADE</div>
           <h1 class="hero-title">ABYSS DROPPER</h1>
           <p class="boot-status" id="boot-status">Initializing Playables SDK...</p>
@@ -26,21 +26,25 @@
         </div>
       </div>
 
-      <!-- Main Menu Overlay (Arcade Chasm Layout) -->
+      <!-- Main Menu Overlay (Cohesive Abyss Arcade + 4 Home Tabs) -->
       <div id="screen-menu" class="overlay-screen menu-arcade">
-        <!-- Top Bar: Purple Settings Hex | Hanging Level Signpost | Currency Bars -->
+        <!-- Top Bar: Settings/Region Hex | Hanging Level Signpost | Currency Bars -->
         <div class="menu-top-bar">
           <div class="menu-top-left">
-            <button class="hex-btn purple" id="btn-menu-settings" title="Settings &amp; Mission">
+            <button class="hex-btn purple" id="btn-menu-settings" title="Settings &amp; Region">
               <svg class="hex-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.2 4.3-.9-.6c.1-.5.1-1 0-1.5l.9-.6c.4-.3.5-.8.3-1.2l-1-1.7c-.2-.4-.7-.6-1.2-.4l-1 .4c-.4-.3-.8-.6-1.3-.8l-.2-1.1c-.1-.5-.5-.8-1-.8h-2c-.5 0-.9.3-1 .8l-.2 1.1c-.5.2-.9.5-1.3.8l-1-.4c-.5-.2-1 0-1.2.4l-1 1.7c-.2.4-.1.9.3 1.2l.9.6c-.1.5-.1 1 0 1.5l-.9.6c-.4.3-.5.8-.3 1.2l1 1.7c.2.4.7.6 1.2.4l1-.4c.4.3.8.6 1.3.8l.2 1.1c.1.5.5.8 1 .8h2c.5 0 .9-.3 1-.8l.2-1.1c.5-.2.9-.5 1.3-.8l1 .4c.5.2 1 0 1.2-.4l1-1.7c.2-.4.1-.9-.3-1.2z" fill="#F4F6F8"/></svg>
               <span class="badge-dot hidden" id="mission-badge">!</span>
             </button>
 
-            <!-- Compact Settings & Daily Mission Popover -->
-            <div class="settings-popover hidden" id="menu-settings-pop">
+            <!-- Settings, Region & Daily Mission Popover -->
+            <div class="settings-popover arcade-panel hidden" id="menu-settings-pop">
               <div class="pop-row">
-                <button class="icon-btn small" id="btn-menu-cam" title="Toggle Camera">🎥 Spirit</button>
-                <button class="icon-btn small" id="btn-menu-sound" title="Toggle Audio">🔊</button>
+                <button class="slate-slab-btn sm" id="btn-menu-cam" title="Toggle Camera">🎥 Spirit</button>
+                <button class="slate-slab-btn sm" id="btn-menu-sound" title="Toggle Audio">🔊</button>
+              </div>
+              <div class="lang-row">
+                <label for="select-lang" id="label-lang">Region</label>
+                <select id="select-lang" class="lang-select"></select>
               </div>
               <div class="mission-pill" id="mission-pill">
                 <button class="mission-toggle" id="btn-mission-toggle" type="button">
@@ -55,7 +59,7 @@
                     </div>
                     <span class="mission-count" id="mission-count">0/500</span>
                   </div>
-                  <button class="btn-reward mission-claim hidden" id="btn-claim-mission" type="button">
+                  <button class="gold-slab-btn sm mission-claim hidden" id="btn-claim-mission" type="button">
                     🎁 Claim +75 Pears
                   </button>
                 </div>
@@ -71,7 +75,7 @@
 
           <!-- Top-Right Stacked Stat/Currency Bars -->
           <div class="menu-top-right">
-            <button class="stat-bar-pill" id="btn-play-endless" title="Dive Endless Abyss">
+            <button class="stat-bar-pill" id="btn-play-endless" title="Endless Abyss">
               <span class="bar-val" id="stat-endless-depth">0m</span>
               <span class="bar-icon cyan">∞</span>
             </button>
@@ -82,7 +86,7 @@
           </div>
         </div>
 
-        <!-- Upper-Center Stacked Arcade Logo + Best Score -->
+        <!-- Upper-Center Stacked Arcade Logo + Score -->
         <div class="menu-center arcade-header">
           <div class="arcade-logo">
             <div class="logo-top">ABYSS</div>
@@ -97,13 +101,11 @@
             <span class="trophy-icon">🏆</span>
             <span class="trophy-score" id="stat-best-score">0</span>
             <span class="levels-mini" id="stat-levels-cleared">0/6</span>
-            <button class="char-pill-btn" id="btn-open-chars" type="button" title="Select Wisp &amp; Skins">
-              <span id="menu-char-label">🕯️ Ember Hood</span> ▾
-            </button>
+            <span class="char-active-chip" id="menu-char-label">🕯️ Ember Hood</span>
           </div>
         </div>
 
-        <!-- Open Interactive Center Stage (Tap Anywhere to Launch Dive!) -->
+        <!-- Open Interactive Center Stage (Tap Anywhere on Dive Tab to Launch!) -->
         <button class="tap-stage-cta" id="btn-play-campaign" type="button">
           <div class="tap-cue">
             <span class="tap-ripple"></span>
@@ -115,31 +117,63 @@
           <span class="tap-sub" id="btn-play-campaign-sub">Sunlit Cenote • 420m</span>
         </button>
 
-        <!-- Bottom Arcade Dock -->
+        <!-- Home Menu Bottom Tabs & Inline Tab Panel -->
         <div class="menu-bottom-dock">
-          <div class="dock-top-row">
-            <div class="dock-tabs">
-              <button class="dock-tab purple active" id="dock-tab-0" type="button" title="Hydro-Fins">🪽</button>
-              <button class="dock-tab amber" id="dock-tab-1" type="button" title="Abyss Shield">🛡️</button>
-              <button class="dock-tab cyan" id="dock-tab-2" type="button" title="Endless Abyss">∞</button>
+          <!-- Home Tab Content Panel (Upgrades / Wisps / Skins live right here!) -->
+          <div class="home-panel arcade-panel hidden" id="home-tab-panel">
+            <div class="home-panel-header">
+              <h3 id="home-panel-title">DIVE RIG UPGRADES</h3>
+              <button class="slate-slab-btn xs" id="btn-close-home-panel" type="button">✕</button>
             </div>
-            <button class="hex-btn emerald shop-hex" id="btn-open-shop" title="Gear &amp; Spirit Skins">
-              <svg class="hex-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 15.37 5.48 17 7 17h12v-2H7.42c-.14 0-.25-.11-.26-.24z" fill="#F4F6F8"/></svg>
+
+            <div class="home-panel-scroll">
+              <div class="upgrades-grid" id="upgrades-grid"></div>
+              <div class="skins-grid hidden" id="chars-grid"></div>
+              <div class="skins-subtitle hidden" id="skins-char-banner">Skins for Ember Hood</div>
+              <div class="skins-grid hidden" id="skins-grid"></div>
+            </div>
+
+            <div class="reward-banner" id="home-supply-banner">
+              <div>
+                <div class="reward-title" id="supply-title">Abyss Supply Drop</div>
+                <div class="reward-desc" id="supply-desc">Watch a short opt-in ad for +100 Spirit Pears</div>
+              </div>
+              <button class="gold-slab-btn sm" id="btn-reward-pearls" type="button">🎬 +100 Pears</button>
+            </div>
+          </div>
+
+          <!-- 4 Separate Home Menu Tabs -->
+          <div class="home-tabs-bar">
+            <button class="home-tab active" id="home-tab-dive" type="button">
+              <span class="ht-icon">▶</span>
+              <span class="ht-label" id="label-tab-dive">Dive</span>
+            </button>
+            <button class="home-tab" id="home-tab-upgrades" type="button">
+              <span class="ht-icon">⚙️</span>
+              <span class="ht-label" id="label-tab-upgrades">Upgrades</span>
               <span class="badge-dot hidden" id="shop-badge">!</span>
+            </button>
+            <button class="home-tab" id="home-tab-wisps" type="button">
+              <span class="ht-icon">👤</span>
+              <span class="ht-label" id="label-tab-wisps">Wisps</span>
+            </button>
+            <button class="home-tab" id="home-tab-skins" type="button">
+              <span class="ht-icon">✨</span>
+              <span class="ht-label" id="label-tab-skins">Skins</span>
             </button>
           </div>
 
-          <div class="dock-tray">
+          <!-- Quick Endless Dive Action Tray (Shown on Dive Tab) -->
+          <div class="dock-tray" id="dive-quick-tray">
             <div class="dock-info">
-              <span class="dock-info-icon" id="dock-info-icon">🪽</span>
+              <span class="dock-info-icon">∞</span>
               <div class="dock-info-text">
-                <strong id="dock-info-title">Hydro-Fins</strong>
-                <span id="dock-info-sub">Lv 0/5</span>
+                <strong id="tray-endless-title">ENDLESS ABYSS</strong>
+                <span id="tray-endless-sub">Best 0m</span>
               </div>
             </div>
             <button class="gold-slab-btn" id="btn-dock-action" type="button">
-              <svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
-              <span id="dock-action-label">45</span>
+              <span id="dock-action-label">DIVE ∞</span>
             </button>
           </div>
         </div>
@@ -156,7 +190,7 @@
             </div>
             <div class="hud-chips">
               <span class="chip">
-                <svg class="pear-icon hud-pear-icon" id="hud-pear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/><path d="M8.6 14.5c0-1.6.7-2.6 1.2-3.4" stroke="#FFF3B0" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+                <svg class="pear-icon hud-pear-icon" id="hud-pear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
                 <span id="hud-pearls">0</span>
               </span>
               <span class="chip hud-hearts" id="hud-hearts" title="Core Shields">
@@ -166,15 +200,15 @@
           </div>
 
           <div class="hud-right">
-            <button class="icon-btn small" id="btn-hud-cam" title="Toggle Camera">🎥 Spirit</button>
-            <button class="icon-btn small" id="btn-hud-sound" title="Toggle Audio">🔊</button>
-            <button class="icon-btn small pause-outline" id="btn-hud-pause" title="Pause">⏸</button>
+            <button class="slate-slab-btn xs" id="btn-hud-cam" title="Toggle Camera">🎥 Spirit</button>
+            <button class="slate-slab-btn xs" id="btn-hud-sound" title="Toggle Audio">🔊</button>
+            <button class="slate-slab-btn xs pause-outline" id="btn-hud-pause" title="Pause">⏸</button>
           </div>
         </div>
 
         <!-- Slim Vertical Depth / Altitude Rail & Color-Shifting Speedometer -->
         <div class="vertical-depth-rail" id="hud-depth-wrap">
-          <div class="depth-label vertical" id="hud-depth-label">420m to Pool</div>
+          <div class="depth-label vertical" id="hud-depth-label">420m</div>
           <div class="v-track">
             <div class="v-fill" id="hud-depth-fill"></div>
             <div class="v-marker" id="hud-depth-marker">◆</div>
@@ -205,7 +239,7 @@
         <!-- Bottom-right Aero-Brake Button -->
         <div class="hud-bottom-right">
           <button class="brake-btn" id="btn-brake">
-            <span class="brake-title">BRAKE</span>
+            <span class="brake-title" id="hud-brake-label">BRAKE</span>
             <div class="brake-bar-track">
               <div class="brake-bar-fill" id="hud-brake-fill"></div>
             </div>
@@ -213,85 +247,51 @@
         </div>
       </div>
 
-      <!-- Vertical Scrolling Level / Stage Map -->
+      <!-- Vertical Scrolling Level / Stage Map (Cohesive Arcade Panel) -->
       <div id="modal-levels" class="modal-backdrop hidden">
-        <div class="modal-card wide">
+        <div class="modal-card arcade-panel wide">
           <div class="modal-header">
-            <h2>DESCENT MAP</h2>
-            <button class="icon-btn small" id="btn-close-levels">✕</button>
+            <h2 id="title-descent-map">DESCENT MAP</h2>
+            <button class="slate-slab-btn xs" id="btn-close-levels">✕</button>
           </div>
           <div class="levels-vertical-map" id="levels-grid"></div>
         </div>
       </div>
 
-      <!-- Dive Gear & Spirit Skin Shop Modal -->
-      <div id="modal-shop" class="modal-backdrop hidden">
-        <div class="modal-card wide">
-          <div class="modal-header">
-            <h2>WISPS, SKINS &amp; GEAR</h2>
-            <div class="modal-header-right">
-              <span class="pearl-pill">
-                <svg class="pear-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/><path d="M8.6 14.5c0-1.6.7-2.6 1.2-3.4" stroke="#FFF3B0" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
-                <span id="shop-pearls">0</span>
-              </span>
-              <button class="icon-btn small" id="btn-close-shop">✕</button>
-            </div>
-          </div>
-
-          <div class="shop-tabs three">
-            <button class="shop-tab active" id="tab-chars" type="button">👤 Wisps</button>
-            <button class="shop-tab" id="tab-skins" type="button">✨ Skins</button>
-            <button class="shop-tab" id="tab-gear" type="button">⚙️ Dive Rig</button>
-          </div>
-
-          <div class="skins-grid" id="chars-grid"></div>
-          <div class="skins-subtitle hidden" id="skins-char-banner">Skins for Ember Hood</div>
-          <div class="skins-grid hidden" id="skins-grid"></div>
-          <div class="upgrades-grid hidden" id="upgrades-grid"></div>
-
-          <div class="reward-banner">
-            <div>
-              <div class="reward-title">Abyss Supply Drop</div>
-              <div class="reward-desc">Watch a short opt-in ad to receive +100 Spirit Pears</div>
-            </div>
-            <button class="btn-reward" id="btn-reward-pearls">🎬 +100 Pears</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pause Modal -->
+      <!-- Pause Modal (Cohesive Arcade Panel) -->
       <div id="modal-pause" class="modal-backdrop hidden">
-        <div class="modal-card compact">
-          <h2>DIVE PAUSED</h2>
+        <div class="modal-card arcade-panel compact">
+          <div class="pill-badge" id="pause-badge">ABYSS DROPPER</div>
+          <h2 id="pause-title">DIVE PAUSED</h2>
           <div class="modal-actions-col">
-            <button class="btn-primary" id="btn-resume">RESUME DIVE</button>
-            <button class="btn-secondary" id="btn-pause-restart">RESTART</button>
-            <button class="btn-secondary" id="btn-pause-menu">EXIT TO MENU</button>
+            <button class="gold-slab-btn full" id="btn-resume">RESUME DIVE</button>
+            <button class="slate-slab-btn full" id="btn-pause-restart">RESTART</button>
+            <button class="slate-slab-btn full" id="btn-pause-menu">EXIT TO MENU</button>
           </div>
         </div>
       </div>
 
-      <!-- Level Clear Modal (Thumb-Zone Next Level CTA) -->
+      <!-- Level Clear Modal (Cohesive Arcade Panel) -->
       <div id="modal-clear" class="modal-backdrop hidden">
-        <div class="modal-card compact">
-          <div class="pill-badge emerald">WATER POOL LANDING!</div>
+        <div class="modal-card arcade-panel gold-top compact">
+          <div class="pill-badge emerald" id="clear-badge">WATER POOL LANDING!</div>
           <h2 id="clear-title">LEVEL CLEARED</h2>
           <div class="stars-row" id="clear-stars">★★★</div>
           <div class="summary-grid">
             <div class="summary-item">
-              <span>SCORE <em class="new-badge hidden" id="clear-new-badge">NEW!</em></span>
+              <span><span id="clear-lbl-score">SCORE</span> <em class="new-badge hidden" id="clear-new-badge">NEW!</em></span>
               <strong id="clear-score">0</strong>
             </div>
             <div class="summary-item">
-              <span>TIME</span>
+              <span id="clear-lbl-time">TIME</span>
               <strong id="clear-time">0s</strong>
             </div>
             <div class="summary-item">
-              <span>PEARS</span>
+              <span id="clear-lbl-pears">PEARS</span>
               <strong id="clear-pearls">+0</strong>
             </div>
             <div class="summary-item">
-              <span>NEAR MISSES</span>
+              <span id="clear-lbl-nearmiss">NEAR MISSES</span>
               <strong id="clear-nearmiss">0</strong>
             </div>
           </div>
@@ -307,39 +307,39 @@
             </div>
           </div>
 
-          <button class="btn-reward-subtle full" id="btn-double-pearls">
+          <button class="cyan-slab-btn full" id="btn-double-pearls">
             🎬 Watch Ad for 2× Pears
           </button>
 
           <div class="results-thumb-actions">
-            <button class="btn-primary thumb-cta" id="btn-clear-next">NEXT LEVEL →</button>
-            <button class="btn-secondary" id="btn-clear-menu">Menu</button>
+            <button class="gold-slab-btn full thumb-cta" id="btn-clear-next">NEXT LEVEL →</button>
+            <button class="slate-slab-btn full" id="btn-clear-menu">Menu</button>
           </div>
         </div>
       </div>
 
-      <!-- Game Over Modal (Thumb-Zone Instant Retry CTA) -->
+      <!-- Game Over Modal (Cohesive Arcade Panel) -->
       <div id="modal-gameover" class="modal-backdrop hidden">
-        <div class="modal-card compact">
-          <div class="pill-badge danger">DIVE TERMINATED</div>
+        <div class="modal-card arcade-panel crimson-top compact">
+          <div class="pill-badge danger" id="go-badge">DIVE TERMINATED</div>
           <h2 id="gameover-title">CORE SHATTERED</h2>
           <p class="gameover-reason" id="gameover-reason">Obstacle collision</p>
 
           <div class="summary-grid">
             <div class="summary-item">
-              <span>DEPTH</span>
+              <span id="go-lbl-depth">DEPTH</span>
               <strong id="go-depth">0m</strong>
             </div>
             <div class="summary-item">
-              <span>SCORE <em class="new-badge hidden" id="go-new-badge">NEW!</em></span>
+              <span><span id="go-lbl-score">SCORE</span> <em class="new-badge hidden" id="go-new-badge">NEW!</em></span>
               <strong id="go-score">0</strong>
             </div>
             <div class="summary-item">
-              <span>PEARS KEPT</span>
+              <span id="go-lbl-pears">PEARS KEPT</span>
               <strong id="go-pearls">+0</strong>
             </div>
             <div class="summary-item">
-              <span>NEAR MISSES</span>
+              <span id="go-lbl-nearmiss">NEAR MISSES</span>
               <strong id="go-nearmiss">0</strong>
             </div>
           </div>
@@ -355,13 +355,13 @@
             </div>
           </div>
 
-          <button class="btn-reward-subtle full" id="btn-revive-ad">
+          <button class="cyan-slab-btn full" id="btn-revive-ad">
             🎬 Watch Ad to Save Me (Shield Revive)
           </button>
 
           <div class="results-thumb-actions">
-            <button class="btn-primary thumb-cta" id="btn-go-retry">TRY AGAIN</button>
-            <button class="btn-secondary" id="btn-go-menu">Menu</button>
+            <button class="gold-slab-btn full thumb-cta" id="btn-go-retry">TRY AGAIN</button>
+            <button class="slate-slab-btn full" id="btn-go-menu">Menu</button>
           </div>
         </div>
       </div>
@@ -369,7 +369,7 @@
 
     <!-- Local dev simulator for testing Interstitial & Rewarded Ads outside YouTube -->
     <div id="yt-ad-simulator" aria-hidden="true">
-      <div class="sim-card">
+      <div class="sim-card arcade-panel">
         <div class="sim-badge" id="sim-badge">LOCAL AD SIMULATOR</div>
         <h2 class="sim-title" id="sim-title">Simulated Ad</h2>
         <p class="sim-desc" id="sim-desc"></p>

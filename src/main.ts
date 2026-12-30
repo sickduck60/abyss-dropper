@@ -8,6 +8,14 @@ import { soundEngine } from './audio/soundEngine';
 import { AbyssEngine, GameOverResult, HudSnapshot, LevelClearResult } from './game/engine';
 import { HANDCRAFTED_LEVELS } from './game/levels';
 import { BIOME_THEMES } from './game/themes';
+import {
+  LocaleCode,
+  normalizeLocale,
+  setLocale,
+  SUPPORTED_LOCALES,
+  t,
+  TranslationKey,
+} from './i18n/locales';
 import { ytPlayables } from './sdk/ytPlayables';
 import {
   CHARACTER_SPECS,
@@ -19,6 +27,48 @@ import {
   UPGRADE_SPECS,
 } from './state/saveData';
 
+const LEVEL_LOC_KEYS: Record<number, { title: TranslationKey; sub: TranslationKey }> = {
+  1: { title: 'lv1Title', sub: 'lv1Sub' },
+  2: { title: 'lv2Title', sub: 'lv2Sub' },
+  3: { title: 'lv3Title', sub: 'lv3Sub' },
+  4: { title: 'lv4Title', sub: 'lv4Sub' },
+  5: { title: 'lv5Title', sub: 'lv5Sub' },
+  6: { title: 'lv6Title', sub: 'lv6Sub' },
+};
+
+const UPGRADE_LOC_KEYS: Record<string, { title: TranslationKey; desc: TranslationKey }> = {
+  aeroGlide: { title: 'upgAeroTitle', desc: 'upgAeroDesc' },
+  shield: { title: 'upgShieldTitle', desc: 'upgShieldDesc' },
+  magnet: { title: 'upgMagnetTitle', desc: 'upgMagnetDesc' },
+  airBrake: { title: 'upgBrakeTitle', desc: 'upgBrakeDesc' },
+};
+
+const CHAR_LOC_KEYS: Record<string, { name: TranslationKey; desc: TranslationKey }> = {
+  hood: { name: 'charHoodName', desc: 'charHoodDesc' },
+  lumi: { name: 'charLumiName', desc: 'charLumiDesc' },
+  cosmi: { name: 'charCosmiName', desc: 'charCosmiDesc' },
+  spark: { name: 'charSparkName', desc: 'charSparkDesc' },
+  jelly: { name: 'charJellyName', desc: 'charJellyDesc' },
+  spore: { name: 'charSporeName', desc: 'charSporeDesc' },
+};
+
+const MISSION_LOC_KEYS: Record<string, TranslationKey> = {
+  nohit500: 'misNoHit',
+  pears20: 'misPears',
+  nearmiss4: 'misNearMiss',
+  score2000: 'misScore',
+};
+
+function levelTitleLoc(levelId: number, fallback: string): string {
+  const keys = LEVEL_LOC_KEYS[levelId];
+  return keys ? t(keys.title) : fallback;
+}
+
+function levelSubLoc(levelId: number, fallback: string): string {
+  const keys = LEVEL_LOC_KEYS[levelId];
+  return keys ? t(keys.sub) : fallback;
+}
+
 const $ = <T extends HTMLElement>(id: string): T =>
   document.getElementById(id) as T;
 
@@ -29,10 +79,12 @@ const screenMenu = $('screen-menu');
 const screenHud = $('screen-hud');
 
 const modalLevels = $('modal-levels');
-const modalShop = $('modal-shop');
 const modalPause = $('modal-pause');
 const modalClear = $('modal-clear');
 const modalGameOver = $('modal-gameover');
+const homeTabPanel = $('home-tab-panel');
+const tapStageCta = $('btn-play-campaign');
+const diveQuickTray = $('dive-quick-tray');
 
 const hudToast = $('hud-toast');
 const hudCallout = $('hud-callout');
@@ -57,33 +109,91 @@ let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
-let activeShopTab: 'chars' | 'skins' | 'gear' = 'chars';
-let activeDockTab = 0; // 0: Hydro-Fins, 1: Abyss Shield, 2: Endless Mode
+type HomeTab = 'dive' | 'upgrades' | 'wisps' | 'skins';
+let activeHomeTab: HomeTab = 'dive';
 let missionExpanded = false;
 let settingsPopOpen = false;
+
+function populateLanguageSelect(currentLoc: LocaleCode): void {
+  const sel = $('select-lang') as HTMLSelectElement;
+  sel.innerHTML = '';
+  for (const item of SUPPORTED_LOCALES) {
+    const opt = document.createElement('option');
+    opt.value = item.code;
+    opt.textContent = item.label;
+    sel.appendChild(opt);
+  }
+  sel.value = currentLoc;
+}
+
+function applyLocaleStrings(): void {
+  $('label-lang').textContent = t('languageLabel');
+  $('label-tab-dive').textContent = t('tabDive');
+  $('label-tab-upgrades').textContent = t('tabUpgrades');
+  $('label-tab-wisps').textContent = t('tabWisps');
+  $('label-tab-skins').textContent = t('tabSkins');
+  $('tray-endless-title').textContent = t('endlessBtn');
+  $('dock-action-label').textContent = t('diveEndless');
+  $('supply-title').textContent = t('supplyDropTitle');
+  $('supply-desc').textContent = t('supplyDropDesc');
+  $('btn-reward-pearls').textContent = `🎬 ${t('supplyDropBtn')}`;
+  $('hud-brake-label').textContent = t('hudBrake');
+
+  $('title-descent-map').textContent = `🗺️ ${t('descentMap')}`;
+  $('pause-title').textContent = t('pausedTitle');
+  $('btn-resume').textContent = `▶ ${t('resumeBtn')}`;
+  $('btn-pause-restart').textContent = `↻ ${t('restartBtn')}`;
+  $('btn-pause-menu').textContent = `🏠 ${t('exitMenuBtn')}`;
+
+  $('clear-badge').textContent = `🌊 ${t('poolLandingBadge')}`;
+  $('clear-lbl-score').textContent = t('statScore');
+  $('clear-new-badge').textContent = t('newBadge');
+  $('clear-lbl-time').textContent = t('statTime');
+  $('clear-lbl-pears').textContent = t('statPears');
+  $('clear-lbl-nearmiss').textContent = t('statNearMiss');
+  $('btn-clear-menu').textContent = t('menuBtn');
+
+  $('go-badge').textContent = `💀 ${t('diveTerminatedBadge')}`;
+  $('go-lbl-depth').textContent = t('statDepth');
+  $('go-lbl-score').textContent = t('statScore');
+  $('go-new-badge').textContent = t('newBadge');
+  $('go-lbl-pears').textContent = t('statPearsKept');
+  $('go-lbl-nearmiss').textContent = t('statNearMiss');
+  $('btn-go-retry').textContent = `↻ ${t('tryAgainBtn')}`;
+  $('btn-go-menu').textContent = t('menuBtn');
+}
 
 async function bootstrap(): Promise<void> {
   const container = $('game-container');
   engine = new AbyssEngine(container);
   engine.returnToMenuShowcase();
+  bootStatus.textContent = t('bootInit');
 
   engine.onFirstFrame = async () => {
     ytPlayables.signalFirstFrameReady();
     ytPlayables.init();
     bootProgress.style.width = '55%';
-    bootStatus.textContent = 'Loading Cloud Save...';
+    const sdkLang = await ytPlayables.getLanguage();
 
     const save = await saveManager.load();
+    const loc = save.language ?? normalizeLocale(sdkLang);
+    save.language = loc;
+    setLocale(loc);
+    populateLanguageSelect(loc);
+    applyLocaleStrings();
+    bootStatus.textContent = t('bootLoadSave');
+
     soundEngine.init(save.mutedByUser);
     engine.setCameraMode(save.cameraMode);
     await saveManager.persist();
 
     bootProgress.style.width = '100%';
-    bootStatus.textContent = 'Ready to Dive!';
+    bootStatus.textContent = t('bootReady');
 
     window.setTimeout(() => {
       screenBoot.classList.remove('active');
       screenMenu.classList.add('active');
+      setHomeTab('dive', false);
       refreshMenuUI();
       const menuCenter = screenMenu.querySelector('.menu-center') as HTMLElement | null;
       if (menuCenter) slamElement(menuCenter);
@@ -123,8 +233,9 @@ function refreshMenuUI(): void {
   const nextLvId = Math.min(HANDCRAFTED_LEVELS.length, save.unlockedLevel);
   const nextLv = HANDCRAFTED_LEVELS.find((l) => l.id === nextLvId) ?? HANDCRAFTED_LEVELS[0];
   $('sign-level-num').textContent = `${nextLv.id}`;
-  $('btn-play-campaign-label').textContent = `TAP TO DIVE • LV ${nextLv.id}`;
-  $('btn-play-campaign-sub').textContent = `${nextLv.title} • ${nextLv.depth}m`;
+  $('btn-play-campaign-label').textContent = t('tapToDive', { n: nextLv.id });
+  $('btn-play-campaign-sub').textContent = `${levelTitleLoc(nextLv.id, nextLv.title)} • ${nextLv.depth}m`;
+  $('tray-endless-sub').textContent = t('endlessSub', { m: save.endlessBestDepth });
 
   const affordable = countAffordableUpgrades(save);
   const shopBadge = $('shop-badge');
@@ -137,48 +248,35 @@ function refreshMenuUI(): void {
 
   const eqChar =
     CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
-  $('menu-char-label').textContent = `${eqChar.icon} ${eqChar.name}`;
+  const charLoc = CHAR_LOC_KEYS[eqChar.id];
+  $('menu-char-label').textContent = `${eqChar.icon} ${charLoc ? t(charLoc.name) : eqChar.name}`;
 
-  refreshDockTray();
+  if (activeHomeTab !== 'dive') {
+    renderHomePanel();
+  }
   refreshMissionUI();
   refreshSoundLabels();
   refreshCamLabels();
 }
 
-function refreshDockTray(): void {
-  const save = saveManager.get();
-  for (let i = 0; i < 3; i++) {
-    $(`dock-tab-${i}`).classList.toggle('active', activeDockTab === i);
+function setHomeTab(tab: HomeTab, animate = true): void {
+  activeHomeTab = tab;
+  $('home-tab-dive').classList.toggle('active', tab === 'dive');
+  $('home-tab-upgrades').classList.toggle('active', tab === 'upgrades');
+  $('home-tab-wisps').classList.toggle('active', tab === 'wisps');
+  $('home-tab-skins').classList.toggle('active', tab === 'skins');
+
+  const isDive = tab === 'dive';
+  screenMenu.classList.toggle('panel-open', !isDive);
+  engine.setMenuShowcaseFocus(!isDive);
+  homeTabPanel.classList.toggle('hidden', isDive);
+  tapStageCta.classList.toggle('hidden', !isDive);
+  diveQuickTray.classList.toggle('hidden', !isDive);
+
+  if (!isDive) {
+    renderHomePanel();
+    if (animate) slamElement(homeTabPanel);
   }
-
-  const iconEl = $('dock-info-icon');
-  const titleEl = $('dock-info-title');
-  const subEl = $('dock-info-sub');
-  const actionBtn = $('btn-dock-action') as HTMLButtonElement;
-  const actionLabel = $('dock-action-label');
-  const pearSvg = actionBtn.querySelector('.pear-icon');
-
-  if (activeDockTab === 2) {
-    iconEl.textContent = '∞';
-    titleEl.textContent = 'Endless Abyss';
-    subEl.textContent = `Best ${save.endlessBestDepth}m`;
-    pearSvg?.classList.add('hidden');
-    actionLabel.textContent = 'DIVE ∞';
-    actionBtn.disabled = false;
-    return;
-  }
-
-  const spec = activeDockTab === 0 ? UPGRADE_SPECS[0] : UPGRADE_SPECS[1];
-  const lv = save.upgrades[spec.key];
-  const isMax = lv >= spec.maxLevel;
-  const cost = getUpgradeCost(spec, lv);
-
-  iconEl.textContent = spec.icon;
-  titleEl.textContent = spec.title;
-  subEl.textContent = `Lv ${lv}/${spec.maxLevel}`;
-  pearSvg?.classList.toggle('hidden', isMax);
-  actionLabel.textContent = isMax ? 'MAXED' : `${cost}`;
-  actionBtn.disabled = isMax || save.pearls < cost;
 }
 
 function refreshMissionUI(): void {
@@ -187,17 +285,18 @@ function refreshMissionUI(): void {
   const progress = Math.min(mission.target, save.missionProgress);
   const pct = Math.round((progress / mission.target) * 100);
   const readyToClaim = progress >= mission.target && !save.missionClaimed;
+  const misText = MISSION_LOC_KEYS[mission.id] ? t(MISSION_LOC_KEYS[mission.id]) : mission.title;
 
   $('mission-summary').textContent = readyToClaim
-    ? `🎁 Mission Complete! Claim +${mission.reward} Pears`
-    : `🎯 ${mission.title} (${progress}/${mission.target})`;
-  $('mission-desc').textContent = mission.title;
+    ? `🎁 ${t('missionClaim', { n: mission.reward })}`
+    : `🎯 ${misText} (${progress}/${mission.target})`;
+  $('mission-desc').textContent = misText;
   $('mission-count').textContent = `${progress}/${mission.target}`;
   $('mission-fill').style.width = `${pct}%`;
   $('mission-pill').classList.toggle('ready', readyToClaim);
 
   const claimBtn = $('btn-claim-mission');
-  claimBtn.textContent = `🎁 Claim +${mission.reward} Pears`;
+  claimBtn.textContent = `🎁 ${t('missionClaim', { n: mission.reward })}`;
   claimBtn.classList.toggle('hidden', !readyToClaim);
   $('mission-badge').classList.toggle('hidden', !readyToClaim);
 }
@@ -236,7 +335,7 @@ function refreshSoundLabels(): void {
 
 function refreshCamLabels(): void {
   const mode = saveManager.get().cameraMode;
-  const label = mode === 'pod' ? '🎥 Spirit' : '🎥 1P';
+  const label = mode === 'pod' ? `🎥 ${t('camSpirit')}` : `🎥 ${t('camFirst')}`;
   $('btn-menu-cam').textContent = label;
   $('btn-hud-cam').textContent = label;
 }
@@ -287,7 +386,6 @@ function startEndlessRun(): void {
 
 function closeAllModals(): void {
   modalLevels.classList.add('hidden');
-  modalShop.classList.add('hidden');
   modalPause.classList.add('hidden');
   modalClear.classList.add('hidden');
   modalGameOver.classList.add('hidden');
@@ -381,6 +479,7 @@ function exitToMenu(): void {
   closeAllModals();
   screenHud.classList.add('hidden');
   screenMenu.classList.add('active');
+  setHomeTab('dive', false);
   engine.setPaused(false);
   engine.returnToMenuShowcase();
   refreshMenuUI();
@@ -390,7 +489,10 @@ function exitToMenu(): void {
 
 function updateHudUI(hud: HudSnapshot): void {
   const biomeEl = $('hud-biome');
-  biomeEl.textContent = hud.mode === 'level' ? `LV ${hud.levelId} • ${hud.biomeName}` : `ENDLESS • ${hud.biomeName}`;
+  biomeEl.textContent =
+    hud.mode === 'level'
+      ? `${t('hudLv', { n: hud.levelId })} • ${hud.biomeName}`
+      : `${t('hudEndless')} • ${hud.biomeName}`;
   biomeEl.style.color = hud.accentHex;
 
   hudScoreEl.textContent = `${hud.score}`;
@@ -563,7 +665,8 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
   await saveManager.persist();
   ytPlayables.sendScore(res.score);
 
-  $('clear-title').textContent = `${res.title} Cleared!`;
+  const locTitle = levelTitleLoc(res.levelId, res.title);
+  $('clear-title').textContent = t('levelCleared', { title: locTitle });
   $('clear-stars').textContent = '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars);
   $('clear-score').textContent = `${res.score}`;
   $('clear-new-badge').classList.toggle('hidden', !beatBest && !isNewHigh);
@@ -576,27 +679,31 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
   let slotPct = 100;
   if (newlyUnlocked) {
     slotPct = 100;
-    $('clear-slot-label').textContent = `LEVEL ${res.levelId + 1} UNLOCKED!`;
+    $('clear-slot-label').textContent = t('nextLevelUnlock', { n: res.levelId + 1 });
   } else if (nextLockedSkin) {
     slotPct = Math.min(100, (save.pearls / nextLockedSkin.cost) * 100);
-    $('clear-slot-label').textContent = `NEXT SKIN: ${nextLockedSkin.name.toUpperCase()}`;
+    $('clear-slot-label').textContent = t('nextSkinLabel', {
+      name: nextLockedSkin.name.toUpperCase(),
+    });
   } else {
     const targetScore = Math.max(res.score, prevBest, 1000);
     slotPct = beatBest ? 100 : (res.score / targetScore) * 100;
-    $('clear-slot-label').textContent = beatBest ? 'NEW BEST SCORE!' : `BEST SCORE (${prevBest})`;
+    $('clear-slot-label').textContent = beatBest
+      ? t('newBestScore')
+      : t('bestScoreGoal', { n: prevBest });
   }
   $('clear-slot-value').textContent = `${Math.round(slotPct)}%`;
 
   const dblBtn = $('btn-double-pearls') as HTMLButtonElement;
   dblBtn.disabled = false;
-  dblBtn.textContent = `🎬 Watch Ad for 2× Pears (+${res.pearls})`;
+  dblBtn.textContent = `🎬 ${t('watchDoublePears', { n: res.pearls })}`;
   dblBtn.classList.remove('hidden');
 
   const nextBtn = $('btn-clear-next');
   nextBtn.textContent =
     res.levelId < HANDCRAFTED_LEVELS.length
-      ? `LEVEL ${res.levelId + 1} →`
-      : 'ENDLESS ABYSS →';
+      ? t('nextLevelBtn', { n: res.levelId + 1 })
+      : t('endlessNextBtn');
 
   openModalWithSlam(modalClear);
   animateSlotBar(
@@ -631,7 +738,9 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   ytPlayables.sendScore(res.score);
 
   $('gameover-title').textContent =
-    res.mode === 'endless' ? 'ENDLESS DIVE ENDED' : `${res.title} Failed`;
+    res.mode === 'endless'
+      ? t('endlessEnded')
+      : t('levelFailed', { title: levelTitleLoc(currentLevelId, res.title) });
   $('gameover-reason').textContent = res.reason;
   $('go-depth').textContent =
     res.totalDepth > 0 ? `${res.depthReached}/${res.totalDepth}m` : `${res.depthReached}m`;
@@ -643,14 +752,14 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   let slotPct = 0;
   if (res.mode === 'level' && res.totalDepth > 0) {
     slotPct = (res.depthReached / res.totalDepth) * 100;
-    $('go-slot-label').textContent = 'DEPTH TO POOL';
+    $('go-slot-label').textContent = t('depthToPool');
     $('go-slot-value').textContent = `${Math.round(slotPct)}%`;
   } else {
     const goal = Math.max(500, prevEndlessBest);
     slotPct = beatEndless ? 100 : (res.score / goal) * 100;
     $('go-slot-label').textContent = beatEndless
-      ? 'NEW ENDLESS BEST!'
-      : `ENDLESS BEST (${goal})`;
+      ? t('newEndlessBest')
+      : t('endlessBestGoal', { n: goal });
     $('go-slot-value').textContent = `${Math.round(slotPct)}%`;
   }
 
@@ -658,7 +767,7 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   if (res.canRevive) {
     reviveBtn.classList.remove('hidden');
     reviveBtn.disabled = false;
-    reviveBtn.textContent = '🎬 Rescue Shield Revive (Continue)';
+    reviveBtn.textContent = `🎬 ${t('watchRevive')}`;
   } else {
     reviveBtn.classList.add('hidden');
   }
@@ -692,15 +801,17 @@ function renderLevelsModal(): void {
 
     const tile = document.createElement('button');
     tile.className = `level-node${locked ? ' locked' : ''}`;
+    const locTitle = levelTitleLoc(lv.id, lv.title);
+    const locSub = levelSubLoc(lv.id, theme.subtitle);
     tile.innerHTML = `
       <div class="node-marker" style="border-color:${theme.accentHex};color:${theme.accentHex}">${lv.id}</div>
       <div class="node-body">
         <div class="node-top">
-          <span class="level-name">${lv.title}</span>
+          <span class="level-name">${locTitle}</span>
           <span class="node-depth">${lv.depth}m</span>
         </div>
-        <div class="level-meta">${best > 0 ? `Best ${best}` : theme.subtitle}</div>
-        <div class="level-stars">${locked ? '🔒 Locked' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
+        <div class="level-meta">${best > 0 ? t('bestLabel', { n: best }) : locSub}</div>
+        <div class="level-stars">${locked ? `🔒 ${t('statusLocked')}` : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
       </div>
     `;
     if (!locked) {
@@ -716,35 +827,40 @@ function renderLevelsModal(): void {
     <div class="node-marker" style="border-color:#7CE8FF;color:#7CE8FF">∞</div>
     <div class="node-body">
       <div class="node-top">
-        <span class="level-name">Endless Abyss</span>
-        <span class="node-depth">${save.endlessBestDepth}m Best</span>
+        <span class="level-name">${t('endlessBtn')}</span>
+        <span class="node-depth">${t('endlessSub', { m: save.endlessBestDepth })}</span>
       </div>
-      <div class="level-meta">Infinite Biomes • Checkpoints every 350m</div>
+      <div class="level-meta">${t('endlessSubMap')}</div>
     </div>
   `;
   endlessNode.onclick = startEndlessRun;
   grid.appendChild(endlessNode);
 }
 
-function renderShopModal(): void {
+function renderHomePanel(): void {
+  if (activeHomeTab === 'dive') return;
   const save = saveManager.get();
-  $('shop-pearls').textContent = `${save.pearls}`;
 
-  $('tab-chars').classList.toggle('active', activeShopTab === 'chars');
-  $('tab-skins').classList.toggle('active', activeShopTab === 'skins');
-  $('tab-gear').classList.toggle('active', activeShopTab === 'gear');
-  $('chars-grid').classList.toggle('hidden', activeShopTab !== 'chars');
-  $('skins-char-banner').classList.toggle('hidden', activeShopTab !== 'skins');
-  $('skins-grid').classList.toggle('hidden', activeShopTab !== 'skins');
-  $('upgrades-grid').classList.toggle('hidden', activeShopTab !== 'gear');
+  const panelTitle = $('home-panel-title');
+  if (activeHomeTab === 'upgrades') panelTitle.textContent = `⚙️ ${t('tabUpgrades')}`;
+  else if (activeHomeTab === 'wisps') panelTitle.textContent = `👤 ${t('tabWisps')}`;
+  else panelTitle.textContent = `✨ ${t('tabSkins')}`;
 
-  // 1. Characters Tab
+  $('upgrades-grid').classList.toggle('hidden', activeHomeTab !== 'upgrades');
+  $('chars-grid').classList.toggle('hidden', activeHomeTab !== 'wisps');
+  $('skins-char-banner').classList.toggle('hidden', activeHomeTab !== 'skins');
+  $('skins-grid').classList.toggle('hidden', activeHomeTab !== 'skins');
+
+  // 1. Wisps Tab
   const charsGrid = $('chars-grid');
   charsGrid.innerHTML = '';
   for (const ch of CHARACTER_SPECS) {
     const unlocked = save.unlockedCharacters.includes(ch.id);
     const equipped = save.equippedCharacter === ch.id;
     const canAfford = !unlocked && save.pearls >= ch.cost;
+    const chKeys = CHAR_LOC_KEYS[ch.id];
+    const chName = chKeys ? t(chKeys.name) : ch.name;
+    const chDesc = chKeys ? t(chKeys.desc) : ch.desc;
 
     const card = document.createElement('div');
     card.className = `upgrade-card${equipped ? ' equipped' : ''}`;
@@ -752,14 +868,14 @@ function renderShopModal(): void {
       <div class="upgrade-top">
         <div class="upgrade-icon">${ch.icon}</div>
         <div>
-          <div class="upgrade-title">${ch.name} <span class="rarity-tag">${ch.tag}</span></div>
-          <div class="upgrade-desc">${ch.desc}</div>
+          <div class="upgrade-title">${chName} <span class="rarity-tag">${ch.tag}</span></div>
+          <div class="upgrade-desc">${chDesc}</div>
         </div>
       </div>
       <div class="upgrade-footer">
-        <span class="upgrade-lv" style="color:${ch.accentCss}">${equipped ? 'SELECTED' : unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
+        <span class="upgrade-lv" style="color:${ch.accentCss}">${equipped ? t('statusSelected') : unlocked ? t('statusUnlocked') : t('statusLocked')}</span>
         <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
-          ${equipped ? 'ACTIVE' : unlocked ? 'SELECT' : `${PEAR_SVG_SMALL} ${ch.cost}`}
+          ${equipped ? t('btnActive') : unlocked ? t('btnSelect') : `${PEAR_SVG_SMALL} ${ch.cost}`}
         </button>
       </div>
     `;
@@ -780,13 +896,13 @@ function renderShopModal(): void {
       save.equippedSkin = save.equippedSkinByChar[ch.id] ?? ch.defaultSkinId;
       engine.applyEquippedSkin();
       await saveManager.persist();
-      renderShopModal();
+      renderHomePanel();
       refreshMenuUI();
     };
     charsGrid.appendChild(card);
   }
 
-  // 2. Dive Rig Upgrades Tab
+  // 2. Upgrades Tab
   const grid = $('upgrades-grid');
   grid.innerHTML = '';
 
@@ -795,6 +911,9 @@ function renderShopModal(): void {
     const isMax = lv >= spec.maxLevel;
     const cost = getUpgradeCost(spec, lv);
     const canAfford = !isMax && save.pearls >= cost;
+    const uKeys = UPGRADE_LOC_KEYS[spec.key];
+    const uTitle = uKeys ? t(uKeys.title) : spec.title;
+    const uDesc = uKeys ? t(uKeys.desc) : spec.desc;
 
     const card = document.createElement('div');
     card.className = 'upgrade-card';
@@ -802,14 +921,14 @@ function renderShopModal(): void {
       <div class="upgrade-top">
         <div class="upgrade-icon">${spec.icon}</div>
         <div>
-          <div class="upgrade-title">${spec.title}</div>
-          <div class="upgrade-desc">${spec.desc}</div>
+          <div class="upgrade-title">${uTitle}</div>
+          <div class="upgrade-desc">${uDesc}</div>
         </div>
       </div>
       <div class="upgrade-footer">
-        <span class="upgrade-lv" style="color:${spec.accent}">Lv ${lv}/${spec.maxLevel}</span>
+        <span class="upgrade-lv" style="color:${spec.accent}">${t('lvShort', { lv, max: spec.maxLevel })}</span>
         <button class="upgrade-buy" ${canAfford ? '' : 'disabled'}>
-          ${isMax ? 'MAXED' : `${PEAR_SVG_SMALL} ${cost}`}
+          ${isMax ? t('btnMaxed') : `${PEAR_SVG_SMALL} ${cost}`}
         </button>
       </div>
     `;
@@ -821,7 +940,7 @@ function renderShopModal(): void {
       save.pearls -= cost;
       save.upgrades[spec.key] = lv + 1;
       await saveManager.persist();
-      renderShopModal();
+      renderHomePanel();
       refreshMenuUI();
     };
     grid.appendChild(card);
@@ -830,7 +949,9 @@ function renderShopModal(): void {
   // 3. Skins Tab (for currently equipped character)
   const activeChar =
     CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
-  $('skins-char-banner').textContent = `${activeChar.icon} Skins for ${activeChar.name}`;
+  const activeCharKeys = CHAR_LOC_KEYS[activeChar.id];
+  const activeCharName = activeCharKeys ? t(activeCharKeys.name) : activeChar.name;
+  $('skins-char-banner').textContent = `${activeChar.icon} ${t('skinsFor', { name: activeCharName })}`;
 
   const skinsGrid = $('skins-grid');
   skinsGrid.innerHTML = '';
@@ -853,9 +974,9 @@ function renderShopModal(): void {
         </div>
       </div>
       <div class="upgrade-footer">
-        <span class="upgrade-lv" style="color:${skin.accentCss}">${equipped ? 'EQUIPPED' : unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
+        <span class="upgrade-lv" style="color:${skin.accentCss}">${equipped ? t('statusEquipped') : unlocked ? t('statusUnlocked') : t('statusLocked')}</span>
         <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
-          ${equipped ? 'ACTIVE' : unlocked ? 'EQUIP' : `${PEAR_SVG_SMALL} ${skin.cost}`}
+          ${equipped ? t('btnActive') : unlocked ? t('btnEquip') : `${PEAR_SVG_SMALL} ${skin.cost}`}
         </button>
       </div>
     `;
@@ -873,7 +994,7 @@ function renderShopModal(): void {
       save.equippedSkin = skin.id;
       engine.applyEquippedSkin();
       await saveManager.persist();
-      renderShopModal();
+      renderHomePanel();
       refreshMenuUI();
     };
     skinsGrid.appendChild(card);
@@ -902,73 +1023,43 @@ function wireButtons(): void {
     modalLevels.classList.add('hidden');
   };
 
-  $('btn-open-shop').onclick = () => {
-    soundEngine.playClick();
-    settingsPopOpen = false;
-    $('menu-settings-pop').classList.add('hidden');
-    activeShopTab = 'gear';
-    renderShopModal();
-    openModalWithSlam(modalShop);
-  };
-  $('btn-open-chars').onclick = () => {
-    soundEngine.playClick();
-    settingsPopOpen = false;
-    $('menu-settings-pop').classList.add('hidden');
-    activeShopTab = 'chars';
-    renderShopModal();
-    openModalWithSlam(modalShop);
-  };
   $('btn-menu-settings').onclick = () => {
     soundEngine.playClick();
     settingsPopOpen = !settingsPopOpen;
     $('menu-settings-pop').classList.toggle('hidden', !settingsPopOpen);
   };
-  $('dock-tab-0').onclick = () => {
+  ($('select-lang') as HTMLSelectElement).onchange = async (e) => {
     soundEngine.playClick();
-    activeDockTab = 0;
-    refreshDockTray();
-  };
-  $('dock-tab-1').onclick = () => {
-    soundEngine.playClick();
-    activeDockTab = 1;
-    refreshDockTray();
-  };
-  $('dock-tab-2').onclick = () => {
-    soundEngine.playClick();
-    activeDockTab = 2;
-    refreshDockTray();
-  };
-  $('btn-dock-action').onclick = async () => {
-    if (activeDockTab === 2) {
-      startEndlessRun();
-      return;
-    }
+    const loc = normalizeLocale((e.target as HTMLSelectElement).value);
     const save = saveManager.get();
-    const spec = activeDockTab === 0 ? UPGRADE_SPECS[0] : UPGRADE_SPECS[1];
-    const lv = save.upgrades[spec.key];
-    const cost = getUpgradeCost(spec, lv);
-    if (lv >= spec.maxLevel || save.pearls < cost) return;
-    soundEngine.playClick();
-    save.pearls -= cost;
-    save.upgrades[spec.key] = lv + 1;
-    await saveManager.persist();
+    save.language = loc;
+    setLocale(loc);
+    applyLocaleStrings();
     refreshMenuUI();
+    await saveManager.persist();
   };
-  $('tab-chars').onclick = () => {
+
+  $('home-tab-dive').onclick = () => {
     soundEngine.playClick();
-    activeShopTab = 'chars';
-    renderShopModal();
+    setHomeTab('dive');
   };
-  $('tab-gear').onclick = () => {
+  $('home-tab-upgrades').onclick = () => {
     soundEngine.playClick();
-    activeShopTab = 'gear';
-    renderShopModal();
+    setHomeTab(activeHomeTab === 'upgrades' ? 'dive' : 'upgrades');
   };
-  $('tab-skins').onclick = () => {
+  $('home-tab-wisps').onclick = () => {
     soundEngine.playClick();
-    activeShopTab = 'skins';
-    renderShopModal();
+    setHomeTab(activeHomeTab === 'wisps' ? 'dive' : 'wisps');
   };
+  $('home-tab-skins').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab(activeHomeTab === 'skins' ? 'dive' : 'skins');
+  };
+  $('btn-close-home-panel').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab('dive');
+  };
+  $('btn-dock-action').onclick = startEndlessRun;
   $('btn-mission-toggle').onclick = () => {
     soundEngine.playClick();
     missionExpanded = !missionExpanded;
@@ -992,25 +1083,20 @@ function wireButtons(): void {
     const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
     engine.setMenuPointer(nx, ny);
   });
-  $('btn-close-shop').onclick = () => {
-    soundEngine.playClick();
-    modalShop.classList.add('hidden');
-  };
-
   $('btn-reward-pearls').onclick = async () => {
     soundEngine.playClick();
     const res = await ytPlayables.requestRewardedAd(
       'abyss-supply-pearls-v1',
-      'Abyss Supply Drop (+100 Pears)'
+      t('supplyDropTitle')
     );
     if (res.rewarded) {
       soundEngine.playRewardEarned();
       const save = saveManager.get();
       save.pearls += 100;
       await saveManager.persist();
-      renderShopModal();
+      renderHomePanel();
       refreshMenuUI();
-      showToast('+100 SPIRIT PEARS!', '#FFD166');
+      showToast(t('missionCompleteToast'), '#FFD166');
     }
   };
 
@@ -1018,6 +1104,10 @@ function wireButtons(): void {
     soundEngine.playClick();
     userPaused = true;
     engine.setPaused(true);
+    $('pause-badge').textContent =
+      currentMode === 'endless'
+        ? `⏸ ${t('hudEndless')}`
+        : `⏸ ${t('hudLv', { n: currentLevelId })}`;
     openModalWithSlam(modalPause);
   };
 
@@ -1051,7 +1141,7 @@ function wireButtons(): void {
       save.pearls += lastClearResult.pearls;
       await saveManager.persist();
       $('clear-pearls').textContent = `+${lastClearResult.pearls * 2}`;
-      btn.textContent = '✓ 2× Pears Claimed!';
+      btn.textContent = t('doublePearsClaimed');
       refreshMenuUI();
     } else {
       btn.disabled = false;

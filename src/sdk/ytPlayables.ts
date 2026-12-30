@@ -112,6 +112,16 @@ class YouTubePlayablesService {
     }
   }
 
+  public async getLanguage(): Promise<string> {
+    try {
+      const sdkLang = await window.ytgame?.system?.getLanguage?.();
+      if (sdkLang) return sdkLang;
+    } catch {
+      // Fallback to browser navigator language
+    }
+    return typeof navigator !== 'undefined' ? navigator.language || 'en' : 'en';
+  }
+
   public async loadData(): Promise<string> {
     const yt = window.ytgame;
     let sdkRaw = '';

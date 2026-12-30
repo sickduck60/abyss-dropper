@@ -1,3 +1,4 @@
+import { LocaleCode } from '../i18n/locales';
 import { ytPlayables } from '../sdk/ytPlayables';
 
 export type CameraMode = 'pod' | 'firstPerson';
@@ -484,6 +485,7 @@ export interface PlayerSaveData {
   missionClaimed: boolean;
   cameraMode: CameraMode;
   mutedByUser: boolean;
+  language?: LocaleCode;
 }
 
 const DEFAULT_SKIN_BY_CHAR: Record<string, string> = {
@@ -591,6 +593,7 @@ class SaveManager {
         missionClaimed: Boolean(parsed.missionClaimed),
         cameraMode: parsed.cameraMode === 'firstPerson' ? 'firstPerson' : 'pod',
         mutedByUser: Boolean(parsed.mutedByUser),
+        language: typeof parsed.language === 'string' ? (parsed.language as LocaleCode) : undefined,
         upgrades: {
           aeroGlide: clampInt(parsed.upgrades?.aeroGlide, 0, 5),
           shield: clampInt(parsed.upgrades?.shield, 0, 3),

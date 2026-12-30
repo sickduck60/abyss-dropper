@@ -171,6 +171,8 @@ export class AbyssEngine {
   private ambientDepthTimer = 0;
   private menuPointerX = 0;
   private menuPointerY = 0;
+  private menuShowcaseTarget = 0;
+  private menuShowcaseElevated = 0;
   private shieldBubble!: THREE.Mesh;
   private reticleMesh!: THREE.Mesh;
   private reticleMat!: THREE.MeshBasicMaterial;
@@ -860,6 +862,10 @@ export class AbyssEngine {
   public setMenuPointer(nx: number, ny: number): void {
     this.menuPointerX = THREE.MathUtils.clamp(nx, -1, 1);
     this.menuPointerY = THREE.MathUtils.clamp(ny, -1, 1);
+  }
+
+  public setMenuShowcaseFocus(elevated: boolean): void {
+    this.menuShowcaseTarget = elevated ? 1 : 0;
   }
 
   private buildSpeedLines(): void {
@@ -1798,12 +1804,15 @@ export class AbyssEngine {
     this.updateShaftWrapping();
     this.updateSpeedLines(dt);
 
-    // Cute chibi spirit hovers playfully in the lower-center foreground facing the player
+    // Cute chibi spirit hovers playfully in the foreground; lifts above #home-tab-panel when tabs are open
+    this.menuShowcaseElevated +=
+      (this.menuShowcaseTarget - this.menuShowcaseElevated) * Math.min(1, dt * 8);
+    const liftY = this.menuShowcaseElevated * 1.95;
     const bobY = Math.sin(this.elapsedTotal * 3.2) * 0.22;
     this.diverGroup.visible = true;
     this.diverGroup.position.set(
       this.menuPointerX * 0.45,
-      this.playerY - 1.35 + bobY,
+      this.playerY - 1.35 + liftY + bobY,
       1.6
     );
     this.diverGroup.rotation.set(
@@ -1828,8 +1837,16 @@ export class AbyssEngine {
 
     this.camera.fov = 66;
     this.camera.updateProjectionMatrix();
-    this.camera.position.set(this.menuPointerX * 0.7, this.playerY + 2.2, 5.8);
-    this.camera.lookAt(this.menuPointerX * 0.35, this.playerY - 2.6, -4);
+    this.camera.position.set(
+      this.menuPointerX * 0.7,
+      this.playerY + 2.2,
+      5.8 + this.menuShowcaseElevated * 0.4
+    );
+    this.camera.lookAt(
+      this.menuPointerX * 0.35,
+      this.playerY - 2.6,
+      -4
+    );
   }
 
   private updateObstaclesAndCollisions(prevY: number): void {
