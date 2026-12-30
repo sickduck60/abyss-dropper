@@ -1058,7 +1058,7 @@ export class AbyssEngine {
     if (this.phase !== 'crashed' || this.reviveUsed) return;
     this.reviveUsed = true;
     this.phase = 'playing';
-    this.invulnTimer = 2.6;
+    this.invulnTimer = 0.65;
     this.shields = Math.max(1, this.shields);
     this.brakeEnergy = 1;
     this.velX = 0;
@@ -1908,7 +1908,7 @@ export class AbyssEngine {
           obs.passed = true;
           const dirX = obs.currX !== 0 || obs.currZ !== 0 ? this.playerX - obs.currX : this.playerX;
           const dirZ = obs.currX !== 0 || obs.currZ !== 0 ? this.playerZ - obs.currZ : this.playerZ;
-          this.handleObstacleHit(`Hit ${bp.kind.toUpperCase()} obstacle`, dirX, dirZ);
+          this.handleObstacleHit(`Hit ${bp.kind.toUpperCase()} obstacle`, dirX, dirZ, obs);
           if (this.phase !== 'playing') return;
         } else if (!obs.nearMissChecked && hitInfo.clearance < 0.78) {
           obs.nearMissChecked = true;
@@ -2034,7 +2034,12 @@ export class AbyssEngine {
     this.onNearMissCallout?.(`${word} +${bonus}`, color);
   }
 
-  private handleObstacleHit(reason: string, dirX = 0, dirZ = 1): void {
+  private handleObstacleHit(
+    reason: string,
+    dirX = 0,
+    dirZ = 1,
+    struckObs?: ActiveObstacle
+  ): void {
     if (this.invulnTimer > 0) return;
     this.hitsTaken += 1;
 
@@ -2045,11 +2050,16 @@ export class AbyssEngine {
 
     if (this.shields > 0) {
       this.shields -= 1;
-      this.invulnTimer = 1.65;
+      // Tight recovery window clears co-planar obstacles without ghost-clipping through the next layer
+      this.invulnTimer = 0.25;
+      this.fallSpeed = Math.max(20, this.fallSpeed * 0.72);
+      if (struckObs) {
+        struckObs.group.visible = false;
+      }
       this.shakeTimer = 0.28;
       this.shakeIntensity = 0.72;
       soundEngine.playShieldBreak();
-      this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x22d3ee, 28);
+      this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x22d3ee, 32);
       this.onToast?.('WARD PROTECTED CORE!', '#22d3ee');
       return;
     }
