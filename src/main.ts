@@ -1,0 +1,567 @@
+import './style.css';
+import { soundEngine } from './audio/soundEngine';
+import { AbyssEngine, GameOverResult, HudSnapshot, LevelClearResult } from './game/engine';
+import { HANDCRAFTED_LEVELS } from './game/levels';
+import { BIOME_THEMES } from './game/themes';
+import { ytPlayables } from './sdk/ytPlayables';
+import {
+  countAffordableUpgrades,
+  getUpgradeCost,
+  saveManager,
+  UPGRADE_SPECS,
+} from './state/saveData';
+
+const $ = <T extends HTMLElement>(id: string): T =>
+  document.getElementById(id) as T;
+
+const screenBoot = $('screen-boot');
+const bootStatus = $('boot-status');
+const bootProgress = $('boot-progress');
+const screenMenu = $('screen-menu');
+const screenHud = $('screen-hud');
+
+const modalLevels = $('modal-levels');
+const modalShop = $('modal-shop');
+const modalPause = $('modal-pause');
+const modalClear = $('modal-clear');
+const modalGameOver = $('modal-gameover');
+
+const hudToast = $('hud-toast');
+const joystickRing = $('joystick-ring');
+const joystickKnob = $('joystick-knob');
+const brakeBtn = $('btn-brake');
+
+let engine: AbyssEngine;
+let currentMode: 'level' | 'endless' = 'level';
+let currentLevelId = 1;
+let userPaused = false;
+let toastTimeout = 0;
+let lastClearResult: LevelClearResult | null = null;
+let lastGameOverResult: GameOverResult | null = null;
+
+async function bootstrap(): Promise<void> {
+  const container = $('game-container');
+  engine = new AbyssEngine(container);
+  engine.returnToMenuShowcase();
+
+  engine.onFirstFrame = async () => {
+    ytPlayables.signalFirstFrameReady();
+    ytPlayables.init();
+    bootProgress.style.width = '55%';
+    bootStatus.textContent = 'Loading Cloud Save...';
+
+    const save = await saveManager.load();
+    soundEngine.init(save.mutedByUser);
+    engine.setCameraMode(save.cameraMode);
+    await saveManager.persist();
+
+    bootProgress.style.width = '100%';
+    bootStatus.textContent = 'Ready to Dive!';
+
+    window.setTimeout(() => {
+      screenBoot.classList.remove('active');
+      screenMenu.classList.add('active');
+      refreshMenuUI();
+      ytPlayables.signalGameReady();
+    }, 180);
+  };
+
+  engine.onHudUpdate = updateHudUI;
+  engine.onToast = showToast;
+  engine.onLevelClear = handleLevelClear;
+  engine.onGameOver = handleGameOver;
+
+  ytPlayables.onPauseChange((sdkPaused) => {
+    engine.setPaused(sdkPaused || userPaused);
+  });
+
+  ytPlayables.onAudioChange(() => {
+    refreshSoundLabels();
+  });
+
+  wireButtons();
+  wireTouchJoystick();
+}
+
+function refreshMenuUI(): void {
+  const save = saveManager.get();
+  $('menu-pearls').textContent = `${save.pearls}`;
+  $('stat-best-score').textContent = `${save.highScore}`;
+  $('stat-endless-depth').textContent = `${save.endlessBestDepth}m`;
+
+  const clearedCount = Object.keys(save.levelBestScores).length;
+  $('stat-levels-cleared').textContent = `${clearedCount}/${HANDCRAFTED_LEVELS.length}`;
+
+  const nextLvId = Math.min(HANDCRAFTED_LEVELS.length, save.unlockedLevel);
+  const nextLv = HANDCRAFTED_LEVELS.find((l) => l.id === nextLvId) ?? HANDCRAFTED_LEVELS[0];
+  $('btn-play-campaign-label').textContent = `DIVE LEVEL ${nextLv.id}`;
+  $('btn-play-campaign-sub').textContent = `${nextLv.title} • ${nextLv.depth}m`;
+
+  const affordable = countAffordableUpgrades(save);
+  const shopBadge = $('shop-badge');
+  if (affordable > 0) {
+    shopBadge.textContent = `${affordable}`;
+    shopBadge.classList.remove('hidden');
+  } else {
+    shopBadge.classList.add('hidden');
+  }
+
+  refreshSoundLabels();
+  refreshCamLabels();
+}
+
+function refreshSoundLabels(): void {
+  const save = saveManager.get();
+  const label = save.mutedByUser ? '🔇' : '🔊';
+  $('btn-menu-sound').textContent = label;
+  $('btn-hud-sound').textContent = label;
+}
+
+function refreshCamLabels(): void {
+  const mode = saveManager.get().cameraMode;
+  const label = mode === 'pod' ? '🎥 Pod' : '🎥 1P';
+  $('btn-menu-cam').textContent = label;
+  $('btn-hud-cam').textContent = label;
+}
+
+function toggleSound(): void {
+  soundEngine.unlock();
+  const save = saveManager.get();
+  save.mutedByUser = !save.mutedByUser;
+  soundEngine.setUserMuted(save.mutedByUser);
+  if (!save.mutedByUser) soundEngine.playClick();
+  saveManager.persist();
+  refreshSoundLabels();
+}
+
+function toggleCamera(): void {
+  soundEngine.playClick();
+  const save = saveManager.get();
+  save.cameraMode = save.cameraMode === 'pod' ? 'firstPerson' : 'pod';
+  engine.setCameraMode(save.cameraMode);
+  saveManager.persist();
+  refreshCamLabels();
+}
+
+function startLevelRun(levelId: number): void {
+  soundEngine.unlock();
+  soundEngine.playClick();
+  currentMode = 'level';
+  currentLevelId = levelId;
+  userPaused = false;
+  closeAllModals();
+  screenMenu.classList.remove('active');
+  screenHud.classList.remove('hidden');
+  engine.setPaused(ytPlayables.isPaused());
+  engine.startLevel(levelId);
+}
+
+function startEndlessRun(): void {
+  soundEngine.unlock();
+  soundEngine.playClick();
+  currentMode = 'endless';
+  userPaused = false;
+  closeAllModals();
+  screenMenu.classList.remove('active');
+  screenHud.classList.remove('hidden');
+  engine.setPaused(ytPlayables.isPaused());
+  engine.startEndless();
+}
+
+function closeAllModals(): void {
+  modalLevels.classList.add('hidden');
+  modalShop.classList.add('hidden');
+  modalPause.classList.add('hidden');
+  modalClear.classList.add('hidden');
+  modalGameOver.classList.add('hidden');
+}
+
+function exitToMenu(): void {
+  soundEngine.playClick();
+  userPaused = false;
+  closeAllModals();
+  screenHud.classList.add('hidden');
+  screenMenu.classList.add('active');
+  engine.setPaused(false);
+  engine.returnToMenuShowcase();
+  refreshMenuUI();
+}
+
+function updateHudUI(hud: HudSnapshot): void {
+  const biomeEl = $('hud-biome');
+  biomeEl.textContent = hud.mode === 'level' ? `LV ${hud.levelId} • ${hud.biomeName}` : `ENDLESS • ${hud.biomeName}`;
+  biomeEl.style.color = hud.accentHex;
+
+  $('hud-score').textContent = `${hud.score}`;
+  const comboEl = $('hud-combo');
+  if (hud.combo > 1) {
+    comboEl.textContent = `x${hud.combo}`;
+    comboEl.classList.remove('hidden');
+  } else {
+    comboEl.classList.add('hidden');
+  }
+
+  $('hud-pearls').textContent = `${hud.pearls}`;
+  $('hud-shields').textContent = `${hud.shields}`;
+  $('hud-speed').textContent = `${hud.speedMps} m/s`;
+
+  if (hud.mode === 'level' && hud.totalDepth > 0) {
+    const pct = Math.min(100, (hud.depthMeters / hud.totalDepth) * 100);
+    $('hud-depth-label').textContent = `${hud.remainingMeters}m to Pool`;
+    $('hud-depth-fill').style.width = `${pct}%`;
+    document.querySelector('.depth-pool-icon')?.classList.remove('hidden');
+  } else {
+    const segPct = ((hud.depthMeters % 350) / 350) * 100;
+    $('hud-depth-label').textContent = `Depth: ${hud.depthMeters}m`;
+    $('hud-depth-fill').style.width = `${segPct}%`;
+    document.querySelector('.depth-pool-icon')?.classList.add('hidden');
+  }
+
+  $('hud-brake-fill').style.width = `${Math.round(hud.brakeEnergy * 100)}%`;
+  brakeBtn.classList.toggle('active', hud.isBraking);
+}
+
+function showToast(text: string, color = '#38bdf8'): void {
+  hudToast.textContent = text;
+  hudToast.style.color = color;
+  hudToast.style.borderColor = color;
+  hudToast.classList.add('show');
+  window.clearTimeout(toastTimeout);
+  toastTimeout = window.setTimeout(() => {
+    hudToast.classList.remove('show');
+  }, 1500);
+}
+
+async function handleLevelClear(res: LevelClearResult): Promise<void> {
+  lastClearResult = res;
+  const save = saveManager.get();
+  save.pearls += res.pearls;
+  save.highScore = Math.max(save.highScore, res.score);
+  save.levelBestScores[String(res.levelId)] = Math.max(
+    save.levelBestScores[String(res.levelId)] ?? 0,
+    res.score
+  );
+  save.levelStars[String(res.levelId)] = Math.max(
+    save.levelStars[String(res.levelId)] ?? 0,
+    res.stars
+  );
+  if (res.levelId >= save.unlockedLevel && res.levelId < HANDCRAFTED_LEVELS.length) {
+    save.unlockedLevel = res.levelId + 1;
+  }
+
+  await saveManager.persist();
+  ytPlayables.sendScore(res.score);
+
+  $('clear-title').textContent = `${res.title} Cleared!`;
+  $('clear-stars').textContent = '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars);
+  $('clear-score').textContent = `${res.score}`;
+  $('clear-time').textContent = `${res.timeSeconds}s`;
+  $('clear-pearls').textContent = `+${res.pearls}`;
+  $('clear-nearmiss').textContent = `${res.nearMisses}`;
+
+  const dblBtn = $('btn-double-pearls') as HTMLButtonElement;
+  dblBtn.disabled = false;
+  dblBtn.textContent = `🎬 Watch Ad for 2× Pearls (+${res.pearls})`;
+  dblBtn.classList.remove('hidden');
+
+  const nextBtn = $('btn-clear-next');
+  nextBtn.textContent =
+    res.levelId < HANDCRAFTED_LEVELS.length
+      ? `LEVEL ${res.levelId + 1} →`
+      : 'ENDLESS ABYSS →';
+
+  modalClear.classList.remove('hidden');
+}
+
+async function handleGameOver(res: GameOverResult): Promise<void> {
+  lastGameOverResult = res;
+  const save = saveManager.get();
+  save.pearls += res.pearls;
+  save.highScore = Math.max(save.highScore, res.score);
+  if (res.mode === 'endless') {
+    save.endlessBestDepth = Math.max(save.endlessBestDepth, res.depthReached);
+    save.endlessBestScore = Math.max(save.endlessBestScore, res.score);
+  }
+  await saveManager.persist();
+  ytPlayables.sendScore(res.score);
+
+  $('gameover-title').textContent =
+    res.mode === 'endless' ? 'ENDLESS DIVE ENDED' : `${res.title} Failed`;
+  $('gameover-reason').textContent = res.reason;
+  $('go-depth').textContent =
+    res.totalDepth > 0 ? `${res.depthReached}/${res.totalDepth}m` : `${res.depthReached}m`;
+  $('go-score').textContent = `${res.score}`;
+  $('go-pearls').textContent = `+${res.pearls}`;
+  $('go-nearmiss').textContent = `${res.nearMisses}`;
+
+  const reviveBtn = $('btn-revive-ad') as HTMLButtonElement;
+  if (res.canRevive) {
+    reviveBtn.classList.remove('hidden');
+    reviveBtn.disabled = false;
+    reviveBtn.textContent = '🎬 Rescue Shield Revive (Continue)';
+  } else {
+    reviveBtn.classList.add('hidden');
+  }
+
+  modalGameOver.classList.remove('hidden');
+}
+
+function renderLevelsModal(): void {
+  const save = saveManager.get();
+  const grid = $('levels-grid');
+  grid.innerHTML = '';
+
+  for (const lv of HANDCRAFTED_LEVELS) {
+    const locked = lv.id > save.unlockedLevel;
+    const stars = save.levelStars[String(lv.id)] ?? 0;
+    const best = save.levelBestScores[String(lv.id)] ?? 0;
+    const theme = BIOME_THEMES[lv.biome];
+
+    const tile = document.createElement('button');
+    tile.className = `level-tile${locked ? ' locked' : ''}`;
+    tile.innerHTML = `
+      <div class="level-num" style="color:${theme.accentHex}">LEVEL ${lv.id}</div>
+      <div class="level-name">${lv.title}</div>
+      <div class="level-meta">${lv.depth}m • ${best > 0 ? `Best ${best}` : theme.subtitle}</div>
+      <div class="level-stars">${locked ? '🔒 Locked' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
+    `;
+    if (!locked) {
+      tile.onclick = () => startLevelRun(lv.id);
+    }
+    grid.appendChild(tile);
+  }
+}
+
+function renderShopModal(): void {
+  const save = saveManager.get();
+  $('shop-pearls').textContent = `${save.pearls}`;
+  const grid = $('upgrades-grid');
+  grid.innerHTML = '';
+
+  for (const spec of UPGRADE_SPECS) {
+    const lv = save.upgrades[spec.key];
+    const isMax = lv >= spec.maxLevel;
+    const cost = getUpgradeCost(spec, lv);
+    const canAfford = !isMax && save.pearls >= cost;
+
+    const card = document.createElement('div');
+    card.className = 'upgrade-card';
+    card.innerHTML = `
+      <div class="upgrade-top">
+        <div class="upgrade-icon">${spec.icon}</div>
+        <div>
+          <div class="upgrade-title">${spec.title}</div>
+          <div class="upgrade-desc">${spec.desc}</div>
+        </div>
+      </div>
+      <div class="upgrade-footer">
+        <span class="upgrade-lv" style="color:${spec.accent}">Lv ${lv}/${spec.maxLevel}</span>
+        <button class="upgrade-buy" ${canAfford ? '' : 'disabled'}>
+          ${isMax ? 'MAXED' : `🫧 ${cost}`}
+        </button>
+      </div>
+    `;
+
+    const buyBtn = card.querySelector('.upgrade-buy') as HTMLButtonElement;
+    buyBtn.onclick = async () => {
+      if (isMax || save.pearls < cost) return;
+      soundEngine.playClick();
+      save.pearls -= cost;
+      save.upgrades[spec.key] = lv + 1;
+      await saveManager.persist();
+      renderShopModal();
+      refreshMenuUI();
+    };
+    grid.appendChild(card);
+  }
+}
+
+function wireButtons(): void {
+  $('btn-menu-sound').onclick = toggleSound;
+  $('btn-hud-sound').onclick = toggleSound;
+  $('btn-menu-cam').onclick = toggleCamera;
+  $('btn-hud-cam').onclick = toggleCamera;
+
+  $('btn-play-campaign').onclick = () => {
+    const nextLv = Math.min(HANDCRAFTED_LEVELS.length, saveManager.get().unlockedLevel);
+    startLevelRun(nextLv);
+  };
+  $('btn-play-endless').onclick = startEndlessRun;
+
+  $('btn-open-levels').onclick = () => {
+    soundEngine.playClick();
+    renderLevelsModal();
+    modalLevels.classList.remove('hidden');
+  };
+  $('btn-close-levels').onclick = () => {
+    soundEngine.playClick();
+    modalLevels.classList.add('hidden');
+  };
+
+  $('btn-open-shop').onclick = () => {
+    soundEngine.playClick();
+    renderShopModal();
+    modalShop.classList.remove('hidden');
+  };
+  $('btn-close-shop').onclick = () => {
+    soundEngine.playClick();
+    modalShop.classList.add('hidden');
+  };
+
+  $('btn-reward-pearls').onclick = async () => {
+    soundEngine.playClick();
+    const res = await ytPlayables.requestRewardedAd(
+      'abyss-supply-pearls-v1',
+      'Abyss Supply Drop (+100 Pearls)'
+    );
+    if (res.rewarded) {
+      soundEngine.playRewardEarned();
+      const save = saveManager.get();
+      save.pearls += 100;
+      await saveManager.persist();
+      renderShopModal();
+      refreshMenuUI();
+      showToast('+100 ABYSS PEARLS!', '#facc15');
+    }
+  };
+
+  $('btn-hud-pause').onclick = () => {
+    soundEngine.playClick();
+    userPaused = true;
+    engine.setPaused(true);
+    modalPause.classList.remove('hidden');
+  };
+
+  $('btn-resume').onclick = () => {
+    soundEngine.playClick();
+    userPaused = false;
+    modalPause.classList.add('hidden');
+    engine.setPaused(ytPlayables.isPaused());
+  };
+
+  $('btn-pause-restart').onclick = () => {
+    if (currentMode === 'level') startLevelRun(currentLevelId);
+    else startEndlessRun();
+  };
+
+  $('btn-pause-menu').onclick = exitToMenu;
+  $('btn-clear-menu').onclick = exitToMenu;
+  $('btn-go-menu').onclick = exitToMenu;
+
+  $('btn-double-pearls').onclick = async () => {
+    if (!lastClearResult) return;
+    const btn = $('btn-double-pearls') as HTMLButtonElement;
+    btn.disabled = true;
+    const res = await ytPlayables.requestRewardedAd(
+      'abyss-double-pearls-v1',
+      `2× Abyss Pearls (+${lastClearResult.pearls})`
+    );
+    if (res.rewarded) {
+      soundEngine.playRewardEarned();
+      const save = saveManager.get();
+      save.pearls += lastClearResult.pearls;
+      await saveManager.persist();
+      $('clear-pearls').textContent = `+${lastClearResult.pearls * 2}`;
+      btn.textContent = '✓ 2× Pearls Claimed!';
+      refreshMenuUI();
+    } else {
+      btn.disabled = false;
+    }
+  };
+
+  $('btn-clear-next').onclick = async () => {
+    soundEngine.playClick();
+    await ytPlayables.requestInterstitialAd('level_clear_next', true);
+    if (currentLevelId < HANDCRAFTED_LEVELS.length) {
+      startLevelRun(currentLevelId + 1);
+    } else {
+      startEndlessRun();
+    }
+  };
+
+  $('btn-revive-ad').onclick = async () => {
+    if (!lastGameOverResult?.canRevive) return;
+    const btn = $('btn-revive-ad') as HTMLButtonElement;
+    btn.disabled = true;
+    const res = await ytPlayables.requestRewardedAd(
+      'abyss-revive-checkpoint-v1',
+      'Rescue Shield Revive'
+    );
+    if (res.rewarded) {
+      soundEngine.playRewardEarned();
+      modalGameOver.classList.add('hidden');
+      engine.reviveRun();
+    } else {
+      btn.disabled = false;
+    }
+  };
+
+  $('btn-go-retry').onclick = async () => {
+    soundEngine.playClick();
+    await ytPlayables.requestInterstitialAd('game_over_retry', true);
+    if (currentMode === 'level') startLevelRun(currentLevelId);
+    else startEndlessRun();
+  };
+
+  // Aero-Brake hold button (touch & mouse)
+  const startBrake = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+    engine.setTouchBraking(true);
+  };
+  const stopBrake = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+    engine.setTouchBraking(false);
+  };
+  brakeBtn.addEventListener('pointerdown', startBrake);
+  brakeBtn.addEventListener('pointerup', stopBrake);
+  brakeBtn.addEventListener('pointercancel', stopBrake);
+  brakeBtn.addEventListener('pointerleave', stopBrake);
+}
+
+function wireTouchJoystick(): void {
+  const container = $('game-container');
+  let activePointerId: number | null = null;
+  let originX = 0;
+  let originY = 0;
+  const maxRadius = 46;
+
+  container.addEventListener('pointerdown', (e: PointerEvent) => {
+    if (activePointerId !== null) return;
+    activePointerId = e.pointerId;
+    originX = e.clientX;
+    originY = e.clientY;
+    joystickRing.style.left = `${originX}px`;
+    joystickRing.style.top = `${originY}px`;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    joystickRing.classList.remove('hidden');
+    container.setPointerCapture(e.pointerId);
+  });
+
+  container.addEventListener('pointermove', (e: PointerEvent) => {
+    if (e.pointerId !== activePointerId) return;
+    const dx = e.clientX - originX;
+    const dy = e.clientY - originY;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(maxRadius, dist);
+    const angle = Math.atan2(dy, dx);
+    const kx = Math.cos(angle) * clamped;
+    const ky = Math.sin(angle) * clamped;
+
+    joystickKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+    engine.setJoystickInput(kx / maxRadius, ky / maxRadius);
+  });
+
+  const endDrag = (e: PointerEvent) => {
+    if (e.pointerId !== activePointerId) return;
+    activePointerId = null;
+    joystickRing.classList.add('hidden');
+    engine.setJoystickInput(0, 0);
+  };
+
+  container.addEventListener('pointerup', endDrag);
+  container.addEventListener('pointercancel', endDrag);
+}
+
+bootstrap();

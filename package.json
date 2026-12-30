@@ -1,0 +1,22 @@
+{
+  "name": "abyss-dropper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D Abyss Dropper game with Three.js + TypeScript + Vite for YouTube Playables",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.174.0",
+    "archiver": "^7.0.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

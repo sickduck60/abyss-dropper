@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>ABYSS DROPPER - YouTube Playable</title>
+    <!-- YouTube Playables SDK MUST load before any game scripts -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-container"></div>
+
+      <!-- Boot / Splash Screen -->
+      <div id="screen-boot" class="overlay-screen active">
+        <div class="boot-card">
+          <div class="pill-badge">3D DEEP-DIVE ARCADE</div>
+          <h1 class="hero-title">ABYSS DROPPER</h1>
+          <p class="boot-status" id="boot-status">Initializing Playables SDK...</p>
+          <div class="progress-track">
+            <div class="progress-fill" id="boot-progress"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Menu Overlay -->
+      <div id="screen-menu" class="overlay-screen">
+        <div class="top-bar">
+          <div class="pearl-pill" id="menu-pearls-pill">🫧 <span id="menu-pearls">0</span></div>
+          <div class="top-actions">
+            <button class="icon-btn" id="btn-menu-cam" title="Toggle Camera">🎥 Pod</button>
+            <button class="icon-btn" id="btn-menu-sound" title="Toggle Audio">🔊</button>
+          </div>
+        </div>
+
+        <div class="menu-center">
+          <div class="pill-badge">YOUTUBE PLAYABLES EDITION</div>
+          <h1 class="hero-title">ABYSS DROPPER</h1>
+          <p class="hero-subtitle">Dive through themed chasms &amp; hit the water landing pool</p>
+
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">BEST SCORE</div>
+              <div class="stat-value" id="stat-best-score">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">ENDLESS</div>
+              <div class="stat-value accent-cyan" id="stat-endless-depth">0m</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">LEVELS</div>
+              <div class="stat-value accent-emerald" id="stat-levels-cleared">0/6</div>
+            </div>
+          </div>
+
+          <div class="cta-stack">
+            <button class="btn-primary" id="btn-play-campaign">
+              <span id="btn-play-campaign-label">DIVE LEVEL 1</span>
+              <span class="btn-sub" id="btn-play-campaign-sub">Sunlit Cenote • 420m</span>
+            </button>
+            <button class="btn-endless" id="btn-play-endless">
+              <span>ENDLESS ABYSS</span>
+              <span class="btn-sub">Infinite Biomes • Checkpoints Every 350m</span>
+            </button>
+          </div>
+
+          <div class="secondary-row">
+            <button class="btn-secondary" id="btn-open-levels">🗺️ Levels (6)</button>
+            <button class="btn-secondary" id="btn-open-shop">
+              ⚙️ Dive Gear <span class="badge-dot hidden" id="shop-badge">!</span>
+            </button>
+          </div>
+
+          <p class="controls-hint">
+            Desktop: <b>WASD / Arrows</b> to steer • <b>Space</b> Aero-Brake &nbsp;|&nbsp; Mobile: <b>Drag</b> anywhere • Hold <b>BRAKE</b>
+          </p>
+        </div>
+      </div>
+
+      <!-- In-Game HUD -->
+      <div id="screen-hud" class="hud-layer hidden">
+        <div class="hud-top">
+          <div class="hud-left">
+            <div class="hud-biome" id="hud-biome">Sunlit Cenote</div>
+            <div class="hud-score-row">
+              <span class="hud-score" id="hud-score">0</span>
+              <span class="hud-combo hidden" id="hud-combo">x2</span>
+            </div>
+            <div class="hud-chips">
+              <span class="chip">🫧 <span id="hud-pearls">0</span></span>
+              <span class="chip" id="hud-shields-chip">🛡️ <span id="hud-shields">0</span></span>
+            </div>
+          </div>
+
+          <div class="hud-center" id="hud-depth-wrap">
+            <div class="depth-label" id="hud-depth-label">420m to Pool</div>
+            <div class="depth-track">
+              <div class="depth-fill" id="hud-depth-fill"></div>
+              <span class="depth-pool-icon">🌊</span>
+            </div>
+            <div class="speed-readout" id="hud-speed">30 m/s</div>
+          </div>
+
+          <div class="hud-right">
+            <button class="icon-btn small" id="btn-hud-cam" title="Toggle Camera">🎥 Pod</button>
+            <button class="icon-btn small" id="btn-hud-sound" title="Toggle Audio">🔊</button>
+            <button class="icon-btn small" id="btn-hud-pause" title="Pause">⏸</button>
+          </div>
+        </div>
+
+        <div class="toast-banner" id="hud-toast"></div>
+
+        <!-- Virtual Touch Joystick Visual -->
+        <div class="joystick-ring hidden" id="joystick-ring">
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+
+        <!-- Bottom-right Aero-Brake Button -->
+        <div class="hud-bottom-right">
+          <button class="brake-btn" id="btn-brake">
+            <span class="brake-title">BRAKE</span>
+            <div class="brake-bar-track">
+              <div class="brake-bar-fill" id="hud-brake-fill"></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Level Select Modal -->
+      <div id="modal-levels" class="modal-backdrop hidden">
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <h2>SELECT DIVE LEVEL</h2>
+            <button class="icon-btn small" id="btn-close-levels">✕</button>
+          </div>
+          <div class="levels-grid" id="levels-grid"></div>
+        </div>
+      </div>
+
+      <!-- Dive Gear / Upgrades Modal -->
+      <div id="modal-shop" class="modal-backdrop hidden">
+        <div class="modal-card wide">
+          <div class="modal-header">
+            <h2>DIVE GEAR &amp; RIG</h2>
+            <div class="modal-header-right">
+              <span class="pearl-pill">🫧 <span id="shop-pearls">0</span></span>
+              <button class="icon-btn small" id="btn-close-shop">✕</button>
+            </div>
+          </div>
+          <div class="upgrades-grid" id="upgrades-grid"></div>
+          <div class="reward-banner">
+            <div>
+              <div class="reward-title">Abyss Supply Drop</div>
+              <div class="reward-desc">Watch a short opt-in ad to receive +100 Abyss Pearls</div>
+            </div>
+            <button class="btn-reward" id="btn-reward-pearls">🎬 +100 Pearls</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Modal -->
+      <div id="modal-pause" class="modal-backdrop hidden">
+        <div class="modal-card compact">
+          <h2>DIVE PAUSED</h2>
+          <div class="modal-actions-col">
+            <button class="btn-primary" id="btn-resume">RESUME DIVE</button>
+            <button class="btn-secondary" id="btn-pause-restart">RESTART</button>
+            <button class="btn-secondary" id="btn-pause-menu">EXIT TO MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Clear Modal -->
+      <div id="modal-clear" class="modal-backdrop hidden">
+        <div class="modal-card compact">
+          <div class="pill-badge emerald">WATER POOL LANDING!</div>
+          <h2 id="clear-title">LEVEL CLEARED</h2>
+          <div class="stars-row" id="clear-stars">★★★</div>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span>SCORE</span>
+              <strong id="clear-score">0</strong>
+            </div>
+            <div class="summary-item">
+              <span>TIME</span>
+              <strong id="clear-time">0s</strong>
+            </div>
+            <div class="summary-item">
+              <span>PEARLS</span>
+              <strong id="clear-pearls">+0</strong>
+            </div>
+            <div class="summary-item">
+              <span>NEAR MISSES</span>
+              <strong id="clear-nearmiss">0</strong>
+            </div>
+          </div>
+
+          <button class="btn-reward full" id="btn-double-pearls">
+            🎬 Watch Ad for 2× Pearls
+          </button>
+
+          <div class="modal-actions-row">
+            <button class="btn-secondary" id="btn-clear-menu">Menu</button>
+            <button class="btn-primary" id="btn-clear-next">NEXT LEVEL →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Modal -->
+      <div id="modal-gameover" class="modal-backdrop hidden">
+        <div class="modal-card compact">
+          <div class="pill-badge danger">DIVE TERMINATED</div>
+          <h2 id="gameover-title">HULL IMPACT</h2>
+          <p class="gameover-reason" id="gameover-reason">Obstacle collision</p>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span>DEPTH</span>
+              <strong id="go-depth">0m</strong>
+            </div>
+            <div class="summary-item">
+              <span>SCORE</span>
+              <strong id="go-score">0</strong>
+            </div>
+            <div class="summary-item">
+              <span>PEARLS KEPT</span>
+              <strong id="go-pearls">+0</strong>
+            </div>
+            <div class="summary-item">
+              <span>NEAR MISSES</span>
+              <strong id="go-nearmiss">0</strong>
+            </div>
+          </div>
+
+          <button class="btn-reward full" id="btn-revive-ad">
+            🎬 Rescue Shield Revive (Continue)
+          </button>
+
+          <div class="modal-actions-row">
+            <button class="btn-secondary" id="btn-go-menu">Menu</button>
+            <button class="btn-primary" id="btn-go-retry">TRY AGAIN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local dev simulator for testing Interstitial & Rewarded Ads outside YouTube -->
+    <div id="yt-ad-simulator" aria-hidden="true">
+      <div class="sim-card">
+        <div class="sim-badge" id="sim-badge">LOCAL AD SIMULATOR</div>
+        <h2 class="sim-title" id="sim-title">Simulated Ad</h2>
+        <p class="sim-desc" id="sim-desc"></p>
+        <div class="sim-meta" id="sim-meta"></div>
+        <div class="sim-progress-track">
+          <div class="sim-progress-bar" id="sim-progress"></div>
+        </div>
+        <div class="sim-actions" id="sim-actions"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
