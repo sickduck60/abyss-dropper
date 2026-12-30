@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { soundEngine } from '../audio/soundEngine';
-import { CameraMode, saveManager } from '../state/saveData';
+import { CameraMode, saveManager, SPIRIT_SKINS } from '../state/saveData';
 import {
   HANDCRAFTED_LEVELS,
   LevelDefinition,
@@ -19,6 +19,12 @@ import { BIOME_ORDER, BIOME_THEMES, BiomeId, BiomeTheme, PALETTE } from './theme
 
 export type GameMode = 'menu' | 'level' | 'endless';
 export type RunPhase = 'idle' | 'playing' | 'splashing' | 'crashed' | 'cleared';
+
+export interface HazardWarning {
+  active: boolean;
+  xNorm: number; // -1 (left) to +1 (right)
+  urgency: number; // 0..1
+}
 
 export interface HudSnapshot {
   mode: GameMode;
@@ -39,11 +45,13 @@ export interface HudSnapshot {
   isBraking: boolean;
   combo: number;
   cameraMode: CameraMode;
+  warning: HazardWarning;
 }
 
 export interface LevelClearResult {
   levelId: number;
   title: string;
+  depthReached: number;
   score: number;
   pearls: number;
   stars: number;
@@ -130,6 +138,10 @@ export class AbyssEngine {
 
   // Hooded spirit & fragile core
   private diverGroup = new THREE.Group();
+  private cloakMat!: THREE.MeshStandardMaterial;
+  private cloakTrimMat!: THREE.MeshBasicMaterial;
+  private eyeMat!: THREE.MeshBasicMaterial;
+  private activeSkinBaseCore: number = PALETTE.emberAmber;
   private cloakMesh!: THREE.Mesh;
   private cloakHem!: THREE.Mesh;
   private cloakTailLeft!: THREE.Mesh;
@@ -141,8 +153,11 @@ export class AbyssEngine {
   private coreGlowSprite!: THREE.Sprite;
   private emberSparkTimer = 0;
   private ambientDepthTimer = 0;
+  private menuPointerX = 0;
+  private menuPointerY = 0;
   private shieldBubble!: THREE.Mesh;
   private reticleMesh!: THREE.Mesh;
+  private reticleMat!: THREE.MeshBasicMaterial;
 
   // Water pool meshes for animation
   private waterMeshes: { mesh: THREE.Mesh; spec: { x: number; z: number; r: number } }[] = [];
@@ -386,7 +401,7 @@ export class AbyssEngine {
   }
 
   private buildDiverPod(): void {
-    const cloakMat = new THREE.MeshStandardMaterial({
+    this.cloakMat = new THREE.MeshStandardMaterial({
       color: PALETTE.cloakCharcoal,
       emissive: 0x281c11,
       emissiveIntensity: 0.45,
@@ -394,7 +409,7 @@ export class AbyssEngine {
       metalness: 0.1,
       side: THREE.DoubleSide,
     });
-    const trimMat = new THREE.MeshBasicMaterial({
+    this.cloakTrimMat = new THREE.MeshBasicMaterial({
       color: PALETTE.emberAmber,
       transparent: true,
       opacity: 0.88,
@@ -402,13 +417,13 @@ export class AbyssEngine {
 
     // Oversized billowing cloak (Tattered Charcoal #3B4252)
     const cloakGeo = new THREE.CylinderGeometry(0.36, 1.08, 1.28, 16, 4, true);
-    this.cloakMesh = new THREE.Mesh(cloakGeo, cloakMat);
+    this.cloakMesh = new THREE.Mesh(cloakGeo, this.cloakMat);
     this.cloakMesh.position.y = -0.14;
     this.diverGroup.add(this.cloakMesh);
 
     // Luminous ember-amber hem around the oversized cloak
     const hemGeo = new THREE.TorusGeometry(1.06, 0.042, 6, 30);
-    this.cloakHem = new THREE.Mesh(hemGeo, trimMat);
+    this.cloakHem = new THREE.Mesh(hemGeo, this.cloakTrimMat);
     this.cloakHem.rotation.x = Math.PI / 2;
     this.cloakHem.position.y = -0.76;
     this.diverGroup.add(this.cloakHem);
@@ -419,13 +434,13 @@ export class AbyssEngine {
 
     const hoodDome = new THREE.Mesh(
       new THREE.SphereGeometry(0.41, 16, 12),
-      cloakMat
+      this.cloakMat
     );
     hoodGroup.add(hoodDome);
 
     const hoodTip = new THREE.Mesh(
       new THREE.ConeGeometry(0.31, 0.72, 12),
-      cloakMat
+      this.cloakMat
     );
     hoodTip.position.set(0, 0.34, 0.24);
     hoodTip.rotation.x = 0.65;
@@ -440,10 +455,10 @@ export class AbyssEngine {
     hoodGroup.add(faceShadow);
 
     const eyeGeo = new THREE.SphereGeometry(0.074, 8, 8);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
-    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    this.eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
+    const leftEye = new THREE.Mesh(eyeGeo, this.eyeMat);
     leftEye.position.set(-0.13, -0.06, -0.4);
-    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    const rightEye = new THREE.Mesh(eyeGeo, this.eyeMat);
     rightEye.position.set(0.13, -0.06, -0.4);
     hoodGroup.add(leftEye, rightEye);
 
@@ -452,9 +467,9 @@ export class AbyssEngine {
     // Two trailing cloth scarf/cloak tails fluttering upward in the dive updraft
     const tailGeo = new THREE.BoxGeometry(0.24, 1.15, 0.04);
     tailGeo.translate(0, 0.57, 0);
-    this.cloakTailLeft = new THREE.Mesh(tailGeo, cloakMat);
+    this.cloakTailLeft = new THREE.Mesh(tailGeo, this.cloakMat);
     this.cloakTailLeft.position.set(-0.24, 0.35, 0.28);
-    this.cloakTailRight = new THREE.Mesh(tailGeo, cloakMat);
+    this.cloakTailRight = new THREE.Mesh(tailGeo, this.cloakMat);
     this.cloakTailRight.position.set(0.24, 0.35, 0.28);
     this.diverGroup.add(this.cloakTailLeft, this.cloakTailRight);
 
@@ -517,18 +532,32 @@ export class AbyssEngine {
 
     this.scene.add(this.diverGroup);
 
-    // Downward projected alignment reticle ring (Pale Spectral Cyan)
+    // Downward projected alignment reticle ring (expands & snaps in focus near targets/pool)
     const retGeo = new THREE.RingGeometry(0.62, 0.84, 28);
-    const retMat = new THREE.MeshBasicMaterial({
+    this.reticleMat = new THREE.MeshBasicMaterial({
       color: PALETTE.spectralCyan,
       transparent: true,
       opacity: 0.85,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    this.reticleMesh = new THREE.Mesh(retGeo, retMat);
+    this.reticleMesh = new THREE.Mesh(retGeo, this.reticleMat);
     this.reticleMesh.rotation.x = -Math.PI / 2;
     this.scene.add(this.reticleMesh);
+  }
+
+  public applyEquippedSkin(): void {
+    const skinId = saveManager.get().equippedSkin;
+    const skin = SPIRIT_SKINS.find((s) => s.id === skinId) ?? SPIRIT_SKINS[0];
+    this.cloakMat.color.setHex(skin.cloakHex);
+    this.cloakTrimMat.color.setHex(skin.trimHex);
+    this.eyeMat.color.setHex(skin.eyeHex);
+    this.activeSkinBaseCore = skin.coreHex;
+  }
+
+  public setMenuPointer(nx: number, ny: number): void {
+    this.menuPointerX = THREE.MathUtils.clamp(nx, -1, 1);
+    this.menuPointerY = THREE.MathUtils.clamp(ny, -1, 1);
   }
 
   private buildSpeedLines(): void {
@@ -605,6 +634,20 @@ export class AbyssEngine {
     this.diverGroup.visible = false;
     this.reticleMesh.visible = false;
     this.applyBiomeTheme('biolume');
+    this.applyEquippedSkin();
+
+    // Populate passive falling Spirit-Wisp Pears for interactive title background
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + i * 0.4;
+      const rad = 2.4 + (i % 4) * 1.9;
+      this.spawnPearlLine({
+        y: -i * 6,
+        x: Math.cos(a) * rad,
+        z: Math.sin(a) * rad,
+        count: 1,
+        tier: i % 7 === 0 ? 'crystal' : i % 3 === 0 ? 'ember' : 'standard',
+      });
+    }
   }
 
   public startLevel(levelId: number): void {
@@ -617,6 +660,7 @@ export class AbyssEngine {
     this.phase = 'playing';
     this.activeLevel = level;
     this.applyBiomeTheme(level.biome);
+    this.applyEquippedSkin();
 
     const save = saveManager.get();
     this.cameraMode = save.cameraMode;
@@ -664,6 +708,7 @@ export class AbyssEngine {
     this.phase = 'playing';
     this.activeLevel = null;
     this.applyBiomeTheme('cenote');
+    this.applyEquippedSkin();
 
     const save = saveManager.get();
     this.cameraMode = save.cameraMode;
@@ -825,13 +870,21 @@ export class AbyssEngine {
       mesh.position.y = thickness / 2;
       group.add(mesh);
 
-      for (const h of [bp.hole1, bp.hole2]) {
+      // Risk/Reward Markers: Gold (#FFD166) for risky narrower hole, Silver/Cyan (#CBD5E1) for wide safe hole
+      const h1Risk = bp.hole1.r < bp.hole2.r;
+      const h2Risk = bp.hole2.r < bp.hole1.r;
+      const silverSafeMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+
+      for (const item of [
+        { h: bp.hole1, risk: h1Risk },
+        { h: bp.hole2, risk: h2Risk },
+      ]) {
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(h.r, 0.19, 8, 28),
-          this.safeRingMat
+          new THREE.TorusGeometry(item.h.r, 0.2, 8, 28),
+          item.risk ? this.safeRingMat : silverSafeMat
         );
         ring.rotation.x = Math.PI / 2;
-        ring.position.set(h.x, thickness / 2 + 0.12, h.z);
+        ring.position.set(item.h.x, thickness / 2 + 0.12, item.h.z);
         group.add(ring);
       }
     } else if (bp.kind === 'beam') {
@@ -1435,15 +1488,25 @@ export class AbyssEngine {
   }
 
   private updateMenuShowcase(dt: number): void {
-    this.playerY -= 16 * dt;
+    this.playerY -= 14 * dt;
     this.updateShaftWrapping();
     this.updateSpeedLines(dt);
-    this.camera.position.set(
-      Math.sin(this.elapsedTotal * 0.35) * 3.5,
-      this.playerY + 12,
-      Math.cos(this.elapsedTotal * 0.35) * 3.5
-    );
-    this.camera.lookAt(0, this.playerY - 30, 0);
+
+    // Recycle passive falling/bouncing pears in title showcase
+    for (const p of this.activePearls) {
+      p.mesh.rotation.y += 1.9 * dt;
+      p.leaf.rotation.z = -0.55 + Math.sin(this.elapsedTotal * 10 + p.phase) * 0.28;
+      p.mesh.position.x =
+        p.baseX + Math.sin(this.elapsedTotal * 1.4 + p.phase) * 0.6 + this.menuPointerX * 1.5;
+      if (p.mesh.position.y > this.playerY + 26) {
+        p.mesh.position.y = this.playerY - 70 - Math.random() * 14;
+      }
+    }
+
+    const targetCamX = Math.sin(this.elapsedTotal * 0.35) * 3.2 + this.menuPointerX * 2.2;
+    const targetCamZ = Math.cos(this.elapsedTotal * 0.35) * 3.2 + this.menuPointerY * 1.4;
+    this.camera.position.set(targetCamX, this.playerY + 12, targetCamZ);
+    this.camera.lookAt(this.menuPointerX * 1.2, this.playerY - 30, 0);
   }
 
   private updateObstaclesAndCollisions(prevY: number): void {
@@ -1516,7 +1579,22 @@ export class AbyssEngine {
         if (obs.isCheckpoint) {
           this.handleCheckpoint();
         } else {
-          this.score += 25 * this.combo;
+          let perfectBonus = false;
+          if (bp.kind === 'ring' && bp.holeRadius <= 4.3) {
+            const cos = Math.cos(obs.currAngle);
+            const sin = Math.sin(obs.currAngle);
+            const lx = this.playerX * cos - this.playerZ * sin;
+            const lz = this.playerX * sin + this.playerZ * cos;
+            if (Math.hypot(lx - bp.holeX, lz - bp.holeZ) < 1.05) {
+              perfectBonus = true;
+            }
+          }
+          if (perfectBonus) {
+            this.score += 100 * this.combo;
+            this.onNearMissCallout?.(`PERFECT! +${100 * this.combo}`, '#7CE8FF');
+          } else {
+            this.score += 25 * this.combo;
+          }
           this.onScorePop?.();
         }
       }
@@ -1686,7 +1764,16 @@ export class AbyssEngine {
       soundEngine.playSplash();
       const theme = BIOME_THEMES[level.biome];
       this.spawnBurst(this.playerX, 0.3, this.playerZ, theme.waterGlowColor, 48, 1.35);
-      this.onToast?.('SPLASH LANDING!', theme.accentHex);
+      const bullseye = pools.some(
+        (p) => Math.hypot(this.playerX - p.x, this.playerZ - p.z) < 1.35
+      );
+      if (bullseye) {
+        this.score += 250;
+        this.onScorePop?.();
+        this.onToast?.('PERFECT POOL LANDING! +250', '#FFD166', true);
+      } else {
+        this.onToast?.('SPLASH LANDING!', theme.accentHex);
+      }
     } else {
       this.handleObstacleHit('Missed the Water Landing Pool!');
     }
@@ -1724,6 +1811,7 @@ export class AbyssEngine {
       this.onLevelClear?.({
         levelId: level.id,
         title: level.title,
+        depthReached: level.depth,
         score: finalScore,
         pearls: totalPearls,
         stars: Math.min(3, stars),
@@ -1887,13 +1975,13 @@ export class AbyssEngine {
     this.cloakTailRight.rotation.x = 0.25 + Math.cos(this.elapsedTotal * flutterSpeed) * 0.22;
     this.cloakTailRight.rotation.z = -0.18 - Math.sin(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
 
-    // Fragile ember core: #FF9F1C -> #FFF3B0 White-Gold Flame as speed/combo rises
+    // Fragile ember core: skin base -> #FFF3B0 White-Gold Flame as speed/combo rises
     const heat = THREE.MathUtils.clamp(
       (this.combo - 1) / 5 + (this.fallSpeed - 34) / 36,
       0,
       1
     );
-    const coreColor = new THREE.Color(PALETTE.emberAmber).lerp(
+    const coreColor = new THREE.Color(this.activeSkinBaseCore).lerp(
       new THREE.Color(PALETTE.flameWhiteGold),
       heat
     );
@@ -1943,8 +2031,9 @@ export class AbyssEngine {
 
     this.diverLight.position.set(this.playerX, this.playerY + 1.5, this.playerZ);
 
-    // Project downward alignment reticle onto nearest upcoming obstacle or water surface
+    // Project downward landing zone highlight onto nearest upcoming obstacle or water surface
     let targetY = this.mode === 'level' ? 0.25 : this.playerY - 40;
+    let isPoolTarget = this.mode === 'level';
     for (const obs of this.activeObstacles) {
       if (obs.passed) continue;
       const top =
@@ -1954,11 +2043,18 @@ export class AbyssEngine {
           : (obs.blueprint.thickness ?? 2.2) / 2);
       if (top < this.playerY && top > targetY) {
         targetY = top + 0.12;
+        isPoolTarget = false;
       }
     }
     this.reticleMesh.position.set(this.playerX, targetY, this.playerZ);
-    const pulse = 1 + Math.sin(this.elapsedTotal * 10) * 0.08;
-    this.reticleMesh.scale.setScalar(isBraking ? pulse * 1.2 : pulse);
+    const distToTarget = Math.max(0, this.playerY - targetY);
+    const focusBoost = distToTarget < 18 ? 1 + (1 - distToTarget / 18) * 0.45 : 1;
+    const pulse = (1 + Math.sin(this.elapsedTotal * 10) * 0.08) * focusBoost;
+    this.reticleMesh.scale.setScalar(isBraking ? pulse * 1.18 : pulse);
+    this.reticleMat.color.setHex(
+      isPoolTarget && distToTarget < 55 ? PALETTE.warmGold : PALETTE.spectralCyan
+    );
+    this.reticleMat.opacity = distToTarget < 24 ? 0.96 : 0.72;
   }
 
   private updateSpeedLines(dt: number): void {
@@ -2077,6 +2173,25 @@ export class AbyssEngine {
       : Math.max(0, Math.round(-this.playerY));
     const remainingMeters = this.activeLevel ? Math.max(0, Math.round(this.playerY)) : 0;
 
+    // Detect fast-approaching hazard intersecting current XZ within 5..56m below spirit
+    let warning: HazardWarning = { active: false, xNorm: 0, urgency: 0 };
+    let nearestThreatDist = 999;
+    for (const obs of this.activeObstacles) {
+      if (obs.passed || obs.isCheckpoint) continue;
+      const dy = this.playerY - obs.blueprint.y;
+      if (dy > 4 && dy < 56 && dy < nearestThreatDist) {
+        if (this.testObstacleXZ(obs).hit) {
+          nearestThreatDist = dy;
+          const xNorm = THREE.MathUtils.clamp((this.playerX - obs.currX) / 10, -0.85, 0.85);
+          warning = {
+            active: true,
+            xNorm,
+            urgency: 1 - dy / 56,
+          };
+        }
+      }
+    }
+
     this.onHudUpdate({
       mode: this.mode,
       phase: this.phase,
@@ -2096,6 +2211,7 @@ export class AbyssEngine {
       isBraking,
       combo: this.combo,
       cameraMode: this.cameraMode,
+      warning,
     });
   }
 

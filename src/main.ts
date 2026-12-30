@@ -11,8 +11,10 @@ import { BIOME_THEMES } from './game/themes';
 import { ytPlayables } from './sdk/ytPlayables';
 import {
   countAffordableUpgrades,
+  DAILY_MISSIONS,
   getUpgradeCost,
   saveManager,
+  SPIRIT_SKINS,
   UPGRADE_SPECS,
 } from './state/saveData';
 
@@ -54,6 +56,8 @@ let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
+let activeShopTab: 'gear' | 'skins' = 'gear';
+let missionExpanded = false;
 
 async function bootstrap(): Promise<void> {
   const container = $('game-container');
@@ -127,8 +131,54 @@ function refreshMenuUI(): void {
     shopBadge.classList.add('hidden');
   }
 
+  refreshMissionUI();
   refreshSoundLabels();
   refreshCamLabels();
+}
+
+function refreshMissionUI(): void {
+  const save = saveManager.get();
+  const mission = DAILY_MISSIONS[save.missionIndex % DAILY_MISSIONS.length];
+  const progress = Math.min(mission.target, save.missionProgress);
+  const pct = Math.round((progress / mission.target) * 100);
+  const readyToClaim = progress >= mission.target && !save.missionClaimed;
+
+  $('mission-summary').textContent = readyToClaim
+    ? `🎁 Mission Complete! Claim +${mission.reward} Pears`
+    : `🎯 ${mission.title} (${progress}/${mission.target})`;
+  $('mission-desc').textContent = mission.title;
+  $('mission-count').textContent = `${progress}/${mission.target}`;
+  $('mission-fill').style.width = `${pct}%`;
+  $('mission-pill').classList.toggle('ready', readyToClaim);
+
+  const claimBtn = $('btn-claim-mission');
+  claimBtn.textContent = `🎁 Claim +${mission.reward} Pears`;
+  claimBtn.classList.toggle('hidden', !readyToClaim);
+}
+
+function updateMissionProgressFromRun(stats: {
+  depthReached: number;
+  noHit: boolean;
+  pearls: number;
+  nearMisses: number;
+  score: number;
+}): void {
+  const save = saveManager.get();
+  if (save.missionClaimed) return;
+  const mission = DAILY_MISSIONS[save.missionIndex % DAILY_MISSIONS.length];
+  let achieved = 0;
+  if (mission.kind === 'noHitDepth') {
+    achieved = stats.noHit ? stats.depthReached : 0;
+  } else if (mission.kind === 'runPears') {
+    achieved = stats.pearls;
+  } else if (mission.kind === 'runNearMiss') {
+    achieved = stats.nearMisses;
+  } else if (mission.kind === 'runScore') {
+    achieved = stats.score;
+  }
+  if (achieved > save.missionProgress) {
+    save.missionProgress = Math.min(mission.target, achieved);
+  }
 }
 
 function refreshSoundLabels(): void {
@@ -312,18 +362,54 @@ function updateHudUI(hud: HudSnapshot): void {
 
   $('hud-pearls').textContent = `${hud.pearls}`;
   $('hud-shields').textContent = `${hud.shields}`;
-  $('hud-speed').textContent = `${hud.speedMps} m/s`;
 
+  // Iconic Shield Hearts
+  const heartsEl = $('hud-hearts');
+  const maxHearts = Math.max(1, hud.maxShields);
+  let heartsHtml = '';
+  for (let i = 0; i < maxHearts; i++) {
+    heartsHtml += i < hud.shields ? '<span class="heart full">♥</span>' : '<span class="heart empty">♡</span>';
+  }
+  heartsEl.innerHTML = `${heartsHtml}<span id="hud-shields" class="sr-only-num">${hud.shields}</span>`;
+
+  // Color-shifting Speedometer
+  $('hud-speed').textContent = `${hud.speedMps} m/s`;
+  const speedPct = Math.max(8, Math.min(100, ((hud.speedMps - 24) / 44) * 100));
+  const speedBar = $('hud-speed-bar');
+  speedBar.style.width = `${speedPct}%`;
+  speedBar.style.background =
+    hud.speedMps >= 52
+      ? '#FF3B5C'
+      : hud.speedMps >= 40
+        ? '#FF9F1C'
+        : '#34d399';
+
+  // Slim Vertical Depth / Altitude Rail
+  const depthFill = $('hud-depth-fill');
+  const depthMarker = $('hud-depth-marker');
+  const poolIcon = $('hud-pool-icon');
   if (hud.mode === 'level' && hud.totalDepth > 0) {
     const pct = Math.min(100, (hud.depthMeters / hud.totalDepth) * 100);
-    $('hud-depth-label').textContent = `${hud.remainingMeters}m to Pool`;
-    $('hud-depth-fill').style.width = `${pct}%`;
-    document.querySelector('.depth-pool-icon')?.classList.remove('hidden');
+    $('hud-depth-label').textContent = `${hud.remainingMeters}m`;
+    depthFill.style.height = `${pct}%`;
+    depthMarker.style.top = `${pct}%`;
+    poolIcon.classList.remove('hidden');
   } else {
     const segPct = ((hud.depthMeters % 350) / 350) * 100;
-    $('hud-depth-label').textContent = `Depth: ${hud.depthMeters}m`;
-    $('hud-depth-fill').style.width = `${segPct}%`;
-    document.querySelector('.depth-pool-icon')?.classList.add('hidden');
+    $('hud-depth-label').textContent = `${hud.depthMeters}m`;
+    depthFill.style.height = `${segPct}%`;
+    depthMarker.style.top = `${segPct}%`;
+    poolIcon.classList.add('hidden');
+  }
+
+  // Flashing Bottom-Edge Hazard Warning Indicator
+  const warnEl = $('hud-warning');
+  if (hud.warning.active) {
+    warnEl.classList.remove('hidden');
+    warnEl.style.left = `${50 + hud.warning.xNorm * 34}%`;
+    warnEl.style.transform = `translateX(-50%) scale(${1 + hud.warning.urgency * 0.28})`;
+  } else {
+    warnEl.classList.add('hidden');
   }
 
   $('hud-brake-fill').style.width = `${Math.round(hud.brakeEnergy * 100)}%`;
@@ -409,6 +495,7 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
   const beatBest = res.score > prevBest;
 
   save.pearls += res.pearls;
+  const isNewHigh = res.score > save.highScore;
   save.highScore = Math.max(save.highScore, res.score);
   save.levelBestScores[String(res.levelId)] = Math.max(prevBest, res.score);
   save.levelStars[String(res.levelId)] = Math.max(
@@ -419,23 +506,39 @@ async function handleLevelClear(res: LevelClearResult): Promise<void> {
     save.unlockedLevel = res.levelId + 1;
   }
 
+  updateMissionProgressFromRun({
+    depthReached: res.depthReached,
+    noHit: res.noHit,
+    pearls: res.pearls,
+    nearMisses: res.nearMisses,
+    score: res.score,
+  });
+
   await saveManager.persist();
   ytPlayables.sendScore(res.score);
 
   $('clear-title').textContent = `${res.title} Cleared!`;
   $('clear-stars').textContent = '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars);
   $('clear-score').textContent = `${res.score}`;
+  $('clear-new-badge').classList.toggle('hidden', !beatBest && !isNewHigh);
   $('clear-time').textContent = `${res.timeSeconds}s`;
   $('clear-pearls').textContent = `+${res.pearls}`;
   $('clear-nearmiss').textContent = `${res.nearMisses}`;
 
-  const targetScore = Math.max(res.score, prevBest, 1000);
-  const slotPct = beatBest || newlyUnlocked ? 100 : (res.score / targetScore) * 100;
-  $('clear-slot-label').textContent = newlyUnlocked
-    ? `LEVEL ${res.levelId + 1} UNLOCKED!`
-    : beatBest
-      ? 'NEW BEST SCORE!'
-      : `BEST SCORE (${prevBest})`;
+  // Progress bar toward Next Level or Next Spirit Skin unlock
+  const nextLockedSkin = SPIRIT_SKINS.find((sk) => !save.unlockedSkins.includes(sk.id));
+  let slotPct = 100;
+  if (newlyUnlocked) {
+    slotPct = 100;
+    $('clear-slot-label').textContent = `LEVEL ${res.levelId + 1} UNLOCKED!`;
+  } else if (nextLockedSkin) {
+    slotPct = Math.min(100, (save.pearls / nextLockedSkin.cost) * 100);
+    $('clear-slot-label').textContent = `NEXT SKIN: ${nextLockedSkin.name.toUpperCase()}`;
+  } else {
+    const targetScore = Math.max(res.score, prevBest, 1000);
+    slotPct = beatBest ? 100 : (res.score / targetScore) * 100;
+    $('clear-slot-label').textContent = beatBest ? 'NEW BEST SCORE!' : `BEST SCORE (${prevBest})`;
+  }
   $('clear-slot-value').textContent = `${Math.round(slotPct)}%`;
 
   const dblBtn = $('btn-double-pearls') as HTMLButtonElement;
@@ -463,6 +566,7 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   const save = saveManager.get();
   const prevEndlessBest = save.endlessBestScore;
   const beatEndless = res.mode === 'endless' && res.score > prevEndlessBest;
+  const isNewHigh = res.score > save.highScore;
 
   save.pearls += res.pearls;
   save.highScore = Math.max(save.highScore, res.score);
@@ -470,6 +574,13 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
     save.endlessBestDepth = Math.max(save.endlessBestDepth, res.depthReached);
     save.endlessBestScore = Math.max(save.endlessBestScore, res.score);
   }
+  updateMissionProgressFromRun({
+    depthReached: res.depthReached,
+    noHit: false,
+    pearls: res.pearls,
+    nearMisses: res.nearMisses,
+    score: res.score,
+  });
   await saveManager.persist();
   ytPlayables.sendScore(res.score);
 
@@ -479,6 +590,7 @@ async function handleGameOver(res: GameOverResult): Promise<void> {
   $('go-depth').textContent =
     res.totalDepth > 0 ? `${res.depthReached}/${res.totalDepth}m` : `${res.depthReached}m`;
   $('go-score').textContent = `${res.score}`;
+  $('go-new-badge').classList.toggle('hidden', !beatEndless && !isNewHigh);
   $('go-pearls').textContent = `+${res.pearls}`;
   $('go-nearmiss').textContent = `${res.nearMisses}`;
 
@@ -533,23 +645,50 @@ function renderLevelsModal(): void {
     const theme = BIOME_THEMES[lv.biome];
 
     const tile = document.createElement('button');
-    tile.className = `level-tile${locked ? ' locked' : ''}`;
+    tile.className = `level-node${locked ? ' locked' : ''}`;
     tile.innerHTML = `
-      <div class="level-num" style="color:${theme.accentHex}">LEVEL ${lv.id}</div>
-      <div class="level-name">${lv.title}</div>
-      <div class="level-meta">${lv.depth}m • ${best > 0 ? `Best ${best}` : theme.subtitle}</div>
-      <div class="level-stars">${locked ? '🔒 Locked' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
+      <div class="node-marker" style="border-color:${theme.accentHex};color:${theme.accentHex}">${lv.id}</div>
+      <div class="node-body">
+        <div class="node-top">
+          <span class="level-name">${lv.title}</span>
+          <span class="node-depth">${lv.depth}m</span>
+        </div>
+        <div class="level-meta">${best > 0 ? `Best ${best}` : theme.subtitle}</div>
+        <div class="level-stars">${locked ? '🔒 Locked' : '★'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
+      </div>
     `;
     if (!locked) {
       tile.onclick = () => startLevelRun(lv.id);
     }
     grid.appendChild(tile);
   }
+
+  // Deepest node: Endless Abyss
+  const endlessNode = document.createElement('button');
+  endlessNode.className = 'level-node endless-node';
+  endlessNode.innerHTML = `
+    <div class="node-marker" style="border-color:#7CE8FF;color:#7CE8FF">∞</div>
+    <div class="node-body">
+      <div class="node-top">
+        <span class="level-name">Endless Abyss</span>
+        <span class="node-depth">${save.endlessBestDepth}m Best</span>
+      </div>
+      <div class="level-meta">Infinite Biomes • Checkpoints every 350m</div>
+    </div>
+  `;
+  endlessNode.onclick = startEndlessRun;
+  grid.appendChild(endlessNode);
 }
 
 function renderShopModal(): void {
   const save = saveManager.get();
   $('shop-pearls').textContent = `${save.pearls}`;
+
+  $('tab-gear').classList.toggle('active', activeShopTab === 'gear');
+  $('tab-skins').classList.toggle('active', activeShopTab === 'skins');
+  $('upgrades-grid').classList.toggle('hidden', activeShopTab !== 'gear');
+  $('skins-grid').classList.toggle('hidden', activeShopTab !== 'skins');
+
   const grid = $('upgrades-grid');
   grid.innerHTML = '';
 
@@ -589,6 +728,49 @@ function renderShopModal(): void {
     };
     grid.appendChild(card);
   }
+
+  const skinsGrid = $('skins-grid');
+  skinsGrid.innerHTML = '';
+  for (const skin of SPIRIT_SKINS) {
+    const unlocked = save.unlockedSkins.includes(skin.id);
+    const equipped = save.equippedSkin === skin.id;
+    const canAfford = !unlocked && save.pearls >= skin.cost;
+
+    const card = document.createElement('div');
+    card.className = `upgrade-card${equipped ? ' equipped' : ''}`;
+    card.innerHTML = `
+      <div class="upgrade-top">
+        <div class="skin-swatch" style="background:${skin.accentCss};box-shadow:0 0 12px ${skin.accentCss}55"></div>
+        <div>
+          <div class="upgrade-title">${skin.name} <span class="rarity-tag">${skin.rarity}</span></div>
+          <div class="upgrade-desc">${skin.statNote}</div>
+        </div>
+      </div>
+      <div class="upgrade-footer">
+        <span class="upgrade-lv" style="color:${skin.accentCss}">${equipped ? 'EQUIPPED' : unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
+        <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
+          ${equipped ? 'ACTIVE' : unlocked ? 'EQUIP' : `${PEAR_SVG_SMALL} ${skin.cost}`}
+        </button>
+      </div>
+    `;
+
+    const btn = card.querySelector('.upgrade-buy') as HTMLButtonElement;
+    btn.onclick = async () => {
+      if (equipped) return;
+      soundEngine.playClick();
+      if (!unlocked) {
+        if (save.pearls < skin.cost) return;
+        save.pearls -= skin.cost;
+        save.unlockedSkins.push(skin.id);
+      }
+      save.equippedSkin = skin.id;
+      engine.applyEquippedSkin();
+      await saveManager.persist();
+      renderShopModal();
+      refreshMenuUI();
+    };
+    skinsGrid.appendChild(card);
+  }
 }
 
 function wireButtons(): void {
@@ -618,6 +800,39 @@ function wireButtons(): void {
     renderShopModal();
     openModalWithSlam(modalShop);
   };
+  $('tab-gear').onclick = () => {
+    soundEngine.playClick();
+    activeShopTab = 'gear';
+    renderShopModal();
+  };
+  $('tab-skins').onclick = () => {
+    soundEngine.playClick();
+    activeShopTab = 'skins';
+    renderShopModal();
+  };
+  $('btn-mission-toggle').onclick = () => {
+    soundEngine.playClick();
+    missionExpanded = !missionExpanded;
+    $('mission-body').classList.toggle('hidden', !missionExpanded);
+    $('mission-chevron').textContent = missionExpanded ? '▴' : '▾';
+  };
+  $('btn-claim-mission').onclick = async () => {
+    const save = saveManager.get();
+    const mission = DAILY_MISSIONS[save.missionIndex % DAILY_MISSIONS.length];
+    if (save.missionProgress < mission.target || save.missionClaimed) return;
+    soundEngine.playRewardEarned();
+    save.pearls += mission.reward;
+    save.missionIndex = (save.missionIndex + 1) % DAILY_MISSIONS.length;
+    save.missionProgress = 0;
+    save.missionClaimed = false;
+    await saveManager.persist();
+    refreshMenuUI();
+  };
+  screenMenu.addEventListener('pointermove', (e: PointerEvent) => {
+    const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+    engine.setMenuPointer(nx, ny);
+  });
   $('btn-close-shop').onclick = () => {
     soundEngine.playClick();
     modalShop.classList.add('hidden');
