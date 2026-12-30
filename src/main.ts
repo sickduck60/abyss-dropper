@@ -99,6 +99,83 @@ const brakeBtn = $('btn-brake');
 const PEAR_SVG_SMALL =
   '<svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>';
 
+function getWispIconSvg(charId: string, cls = 'wisp-portrait-svg'): string {
+  switch (charId) {
+    case 'lumi':
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 14 C24 5, 35 4, 37 12" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="37" cy="14" r="4.2" fill="#a5f3fc" stroke="#083344" stroke-width="1.4"/>
+        <circle cx="37" cy="14" r="2" fill="#ffffff"/>
+        <ellipse cx="23" cy="29" rx="13" ry="13.5" fill="#22d3ee" stroke="#083344" stroke-width="2"/>
+        <ellipse cx="18" cy="29" rx="2.6" ry="3.3" fill="#ffffff"/>
+        <ellipse cx="28" cy="29" rx="2.6" ry="3.3" fill="#ffffff"/>
+        <ellipse cx="14.5" cy="33" rx="2.2" ry="1.3" fill="#fb7185"/>
+        <ellipse cx="31.5" cy="33" rx="2.2" ry="1.3" fill="#fb7185"/>
+      </svg>`;
+    case 'cosmi':
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="24" cy="10" rx="11" ry="3.2" fill="none" stroke="#fde047" stroke-width="2.8"/>
+        <circle cx="24" cy="29" r="13" fill="#312e81" stroke="#0f172a" stroke-width="2"/>
+        <ellipse cx="19" cy="29" rx="2.6" ry="3.3" fill="#fde047"/>
+        <ellipse cx="29" cy="29" rx="2.6" ry="3.3" fill="#fde047"/>
+        <circle cx="18" cy="27.8" r="1" fill="#ffffff"/>
+        <circle cx="28" cy="27.8" r="1" fill="#ffffff"/>
+        <ellipse cx="15" cy="33.2" rx="2.2" ry="1.2" fill="#fb7185"/>
+        <ellipse cx="33" cy="33.2" rx="2.2" ry="1.2" fill="#fb7185"/>
+      </svg>`;
+    case 'spark':
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="24" cy="9" rx="8.5" ry="2.6" fill="none" stroke="#fde047" stroke-width="2.4"/>
+        <path d="M13 26 L4 16 L8 28 Z" fill="#fde047" stroke="#92400e" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M35 26 L44 16 L40 28 Z" fill="#fde047" stroke="#92400e" stroke-width="1.3" stroke-linejoin="round"/>
+        <circle cx="24" cy="28" r="13.5" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
+        <circle cx="24" cy="28" r="10.5" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+        <ellipse cx="20" cy="27.5" rx="2.2" ry="2.8" fill="#fef9c3"/>
+        <ellipse cx="28" cy="27.5" rx="2.2" ry="2.8" fill="#fef9c3"/>
+        <ellipse cx="16.8" cy="31" rx="1.9" ry="1.1" fill="#fb7185"/>
+        <ellipse cx="31.2" cy="31" rx="1.9" ry="1.1" fill="#fb7185"/>
+      </svg>`;
+    case 'jelly':
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M14 29 C13 36, 15 41, 13 44 M20 30 C19 37, 21 41, 20 45 M28 30 C27 37, 29 41, 28 45 M34 29 C35 36, 33 41, 35 44" fill="none" stroke="#f9a8d4" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M10 26 C10 13, 38 13, 38 26 Z" fill="#f472b6" stroke="#831843" stroke-width="1.8"/>
+        <ellipse cx="24" cy="26.5" rx="14.5" ry="3.2" fill="#fbcfe8" stroke="#831843" stroke-width="1.4"/>
+        <ellipse cx="19" cy="21" rx="2.2" ry="2.8" fill="#ffffff"/>
+        <ellipse cx="29" cy="21" rx="2.2" ry="2.8" fill="#ffffff"/>
+        <ellipse cx="15.5" cy="24" rx="2" ry="1.1" fill="#be185d" opacity="0.65"/>
+        <ellipse cx="32.5" cy="24" rx="2" ry="1.1" fill="#be185d" opacity="0.65"/>
+      </svg>`;
+    case 'spore':
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M16 25 L14 40 C14 43, 34 43, 34 40 L32 25 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.8"/>
+        <path d="M7 26 C7 11, 41 11, 41 26 Z" fill="#2dd4bf" stroke="#0f766e" stroke-width="2"/>
+        <circle cx="24" cy="15" r="2.8" fill="#ccfbf1"/>
+        <circle cx="15" cy="20" r="2.2" fill="#ccfbf1"/>
+        <circle cx="33" cy="20" r="2.2" fill="#ccfbf1"/>
+        <ellipse cx="20" cy="32" rx="2.2" ry="2.8" fill="#a5f3fc"/>
+        <ellipse cx="28" cy="32" rx="2.2" ry="2.8" fill="#a5f3fc"/>
+        <ellipse cx="17" cy="35.5" rx="1.8" ry="1.1" fill="#fb7185"/>
+        <ellipse cx="31" cy="35.5" rx="1.8" ry="1.1" fill="#fb7185"/>
+      </svg>`;
+    case 'hood':
+    default:
+      return `<svg class="${cls}" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="7" r="2.4" fill="#fde047"/>
+        <path d="M16 14 L13 7 L20 12 Z" fill="#334155"/>
+        <path d="M32 14 L35 7 L28 12 Z" fill="#334155"/>
+        <path d="M13 26 L10 41 C10 44, 38 44, 38 41 L35 26 Z" fill="#334155" stroke="#0f172a" stroke-width="1.8"/>
+        <ellipse cx="24" cy="40.5" rx="14" ry="3" fill="none" stroke="#fbbf24" stroke-width="2"/>
+        <ellipse cx="24" cy="19" rx="11.5" ry="9.5" fill="#475569" stroke="#0f172a" stroke-width="1.8"/>
+        <ellipse cx="24" cy="21" rx="7.5" ry="5" fill="#05070b"/>
+        <ellipse cx="20.5" cy="20.5" rx="2.1" ry="2.7" fill="#67e8f9"/>
+        <ellipse cx="27.5" cy="20.5" rx="2.1" ry="2.7" fill="#67e8f9"/>
+        <ellipse cx="17.2" cy="23.5" rx="1.6" ry="1" fill="#fb7185"/>
+        <ellipse cx="30.8" cy="23.5" rx="1.6" ry="1" fill="#fb7185"/>
+        <polygon points="24,29 29,34 24,39 19,34" fill="#fbbf24" stroke="#fef9c3" stroke-width="1.3"/>
+      </svg>`;
+  }
+}
+
 let engine: AbyssEngine;
 let currentMode: 'level' | 'endless' = 'level';
 let currentLevelId = 1;
@@ -277,7 +354,7 @@ function refreshMenuUI(): void {
   const eqChar =
     CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
   const charLoc = CHAR_LOC_KEYS[eqChar.id];
-  $('menu-char-label').textContent = `${eqChar.icon} ${charLoc ? t(charLoc.name) : eqChar.name}`;
+  $('menu-char-label').innerHTML = `${getWispIconSvg(eqChar.id, 'char-chip-svg')} ${charLoc ? t(charLoc.name) : eqChar.name}`;
 
   if (activeHomeTab !== 'dive') {
     renderHomePanel();
@@ -938,7 +1015,7 @@ function renderHomePanel(): void {
     card.className = `upgrade-card${equipped ? ' equipped' : ''}`;
     card.innerHTML = `
       <div class="upgrade-top">
-        <div class="upgrade-icon">${ch.icon}</div>
+        <div class="upgrade-icon">${getWispIconSvg(ch.id)}</div>
         <div>
           <div class="upgrade-title">${chName} <span class="rarity-tag">${ch.tag}</span></div>
           <div class="upgrade-desc">${chDesc}</div>
@@ -1023,7 +1100,7 @@ function renderHomePanel(): void {
     CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
   const activeCharKeys = CHAR_LOC_KEYS[activeChar.id];
   const activeCharName = activeCharKeys ? t(activeCharKeys.name) : activeChar.name;
-  $('skins-char-banner').textContent = `${activeChar.icon} ${t('skinsFor', { name: activeCharName })}`;
+  $('skins-char-banner').innerHTML = `${getWispIconSvg(activeChar.id, 'char-chip-svg')} ${t('skinsFor', { name: activeCharName })}`;
 
   const skinsGrid = $('skins-grid');
   skinsGrid.innerHTML = '';
