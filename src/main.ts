@@ -132,6 +132,10 @@ function applyLocaleStrings(): void {
   $('label-tab-upgrades').textContent = t('tabUpgrades');
   $('label-tab-wisps').textContent = t('tabWisps');
   $('label-tab-skins').textContent = t('tabSkins');
+  $('sublbl-tasks').textContent = t('tabTasks');
+  $('sublbl-upgrades').textContent = t('tabUpgrades');
+  $('sublbl-wisps').textContent = t('tabWisps');
+  $('sublbl-skins').textContent = t('tabSkins');
   $('btn-mode-normal').textContent = t('modeNormalShort');
   $('btn-mode-endless').textContent = t('modeEndlessShort');
   $('btn-play-campaign-label').textContent = `▶ ${t('ctaTapToDive')}`;
@@ -289,6 +293,10 @@ function setHomeTab(tab: HomeTab, _animate = true): void {
   $('home-tab-upgrades').classList.toggle('active', tab === 'upgrades');
   $('home-tab-wisps').classList.toggle('active', tab === 'wisps');
   $('home-tab-skins').classList.toggle('active', tab === 'skins');
+  $('subtab-tasks').classList.toggle('active', tab === 'tasks');
+  $('subtab-upgrades').classList.toggle('active', tab === 'upgrades');
+  $('subtab-wisps').classList.toggle('active', tab === 'wisps');
+  $('subtab-skins').classList.toggle('active', tab === 'skins');
 
   const isDive = tab === 'dive';
   screenMenu.classList.toggle('panel-open', !isDive);
@@ -851,6 +859,7 @@ function renderLevelsModal(): void {
 function renderHomePanel(): void {
   if (activeHomeTab === 'dive') return;
   const save = saveManager.get();
+  $('drawer-pearls').textContent = `${save.pearls}`;
 
   const panelTitle = $('home-panel-title');
   if (activeHomeTab === 'tasks') panelTitle.textContent = `🎯 ${t('tabTasks')}`;
@@ -1148,6 +1157,22 @@ function wireButtons(): void {
   $('home-tab-skins').onclick = () => {
     soundEngine.playClick();
     setHomeTab(activeHomeTab === 'skins' ? 'dive' : 'skins');
+  };
+  $('subtab-tasks').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab('tasks');
+  };
+  $('subtab-upgrades').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab('upgrades');
+  };
+  $('subtab-wisps').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab('wisps');
+  };
+  $('subtab-skins').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab('skins');
   };
   $('btn-close-home-panel').onclick = () => {
     soundEngine.playClick();

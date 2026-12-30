@@ -125,28 +125,42 @@
           </div>
         </div>
 
-        <!-- Slide-Up Bubbly Drawer (Tasks / Upgrades / Wisps / Skins) -->
-        <div class="drawer-backdrop hidden" id="drawer-backdrop">
-          <div class="bubble-panel anim-pop home-drawer" id="home-tab-panel">
-            <div class="drawer-handle" aria-hidden="true"></div>
-            <div class="home-panel-header">
-              <h3 id="home-panel-title">⚙️ Upgrades</h3>
-              <button class="gloss-pill bouncy close-circle-btn" id="btn-close-home-panel" type="button">✕</button>
-            </div>
-
-            <div class="home-panel-scroll nice-scroll">
-              <div class="tasks-grid hidden" id="tasks-grid"></div>
-              <div class="upgrades-grid" id="upgrades-grid"></div>
-              <div class="skins-grid hidden" id="chars-grid"></div>
-              <div class="skins-subtitle hidden" id="skins-char-banner">Skins for Ember Hood</div>
-              <div class="skins-grid hidden" id="skins-grid"></div>
-
-              <div class="reward-banner" id="home-supply-banner">
-                <div>
-                  <div class="reward-title" id="supply-title">Abyss Supply Drop</div>
-                  <div class="reward-desc" id="supply-desc">Watch a short opt-in ad for +100 Spirit Pears</div>
+        <!-- Full-Screen Section Overlay (Tasks / Upgrades / Wisps / Skins) -->
+        <div class="drawer-backdrop fullscreen-overlay hidden" id="drawer-backdrop">
+          <div class="bubble-panel anim-pop home-drawer fullscreen-sheet" id="home-tab-panel">
+            <div class="fullscreen-inner">
+              <div class="home-panel-header">
+                <h3 id="home-panel-title">⚙️ Upgrades</h3>
+                <div class="drawer-header-right">
+                  <div class="gloss-pill drawer-pear-pill">
+                    <span id="drawer-pearls">0</span>
+                    <svg class="pear-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c.6 0 1 .5 1 1.1v2.2h-2V3.3c0-.6.4-1.1 1-1.1z" fill="#3B4252"/><path d="M13 4.8c2.4-1.8 5.2-1.4 6 .3-1.4 1.6-3.7 1.8-6-.3z" fill="#FFF3B0"/><path d="M12 5.2c-2.6 0-3.7 2.5-4.3 4.7-.7 2.3-2.5 3.8-2.5 6.8 0 3.3 2.9 5.5 6.8 5.5s6.8-2.2 6.8-5.5c0-3-1.8-4.5-2.5-6.8-.6-2.2-1.7-4.7-4.3-4.7z" fill="#FFD166" stroke="#0D1117" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6c2 0 2.9 2.1 3.4 4.1.7 2.2 2.4 3.6 2.4 6.5 0 2.6-2.3 4.6-5.8 4.8V6z" fill="#FF9F1C" opacity="0.55"/></svg>
+                  </div>
+                  <button class="gloss-pill bouncy close-circle-btn" id="btn-close-home-panel" type="button">✕</button>
                 </div>
-                <button class="cta-gold btn-shine bouncy supply-btn" id="btn-reward-pearls" type="button">🎬 +100 Pears</button>
+              </div>
+
+              <div class="gloss-pill drawer-subtabs" role="tablist">
+                <button class="subtab-btn bouncy" id="subtab-tasks" type="button">🎯 <span id="sublbl-tasks">Tasks</span></button>
+                <button class="subtab-btn bouncy" id="subtab-upgrades" type="button">⚙️ <span id="sublbl-upgrades">Upgrades</span></button>
+                <button class="subtab-btn bouncy" id="subtab-wisps" type="button">👤 <span id="sublbl-wisps">Wisps</span></button>
+                <button class="subtab-btn bouncy" id="subtab-skins" type="button">✨ <span id="sublbl-skins">Skins</span></button>
+              </div>
+
+              <div class="home-panel-scroll nice-scroll">
+                <div class="tasks-grid hidden" id="tasks-grid"></div>
+                <div class="upgrades-grid" id="upgrades-grid"></div>
+                <div class="skins-grid hidden" id="chars-grid"></div>
+                <div class="skins-subtitle hidden" id="skins-char-banner">Skins for Ember Hood</div>
+                <div class="skins-grid hidden" id="skins-grid"></div>
+
+                <div class="reward-banner" id="home-supply-banner">
+                  <div>
+                    <div class="reward-title" id="supply-title">Abyss Supply Drop</div>
+                    <div class="reward-desc" id="supply-desc">Watch a short opt-in ad for +100 Spirit Pears</div>
+                  </div>
+                  <button class="cta-gold btn-shine bouncy supply-btn" id="btn-reward-pearls" type="button">🎬 +100 Pears</button>
+                </div>
               </div>
             </div>
           </div>
@@ -255,14 +269,16 @@
         </div>
       </div>
 
-      <!-- Descent Map Modal -->
-      <div id="modal-levels" class="modal-backdrop hidden">
-        <div class="bubble-panel anim-pop modal-card wide top-cyan map-card">
-          <div class="modal-header">
-            <h2 id="title-descent-map">🗺️ DESCENT MAP</h2>
-            <button class="gloss-pill bouncy close-circle-btn" id="btn-close-levels" type="button">✕</button>
+      <!-- Full-Screen Descent Map (Level Selection) -->
+      <div id="modal-levels" class="modal-backdrop fullscreen-overlay hidden">
+        <div class="bubble-panel anim-pop modal-card map-card fullscreen-sheet top-cyan">
+          <div class="fullscreen-inner">
+            <div class="modal-header">
+              <h2 id="title-descent-map">🗺️ DESCENT MAP</h2>
+              <button class="gloss-pill bouncy close-circle-btn" id="btn-close-levels" type="button">✕</button>
+            </div>
+            <div class="levels-vertical-map nice-scroll" id="levels-grid"></div>
           </div>
-          <div class="levels-vertical-map nice-scroll" id="levels-grid"></div>
         </div>
       </div>
 
