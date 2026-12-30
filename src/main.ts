@@ -111,6 +111,7 @@ let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
 type HomeTab = 'dive' | 'tasks' | 'upgrades' | 'wisps' | 'skins';
 let activeHomeTab: HomeTab = 'dive';
+let selectedHomeMode: 'level' | 'endless' = 'level';
 let settingsPopOpen = false;
 
 function populateLanguageSelect(currentLoc: LocaleCode): void {
@@ -127,13 +128,13 @@ function populateLanguageSelect(currentLoc: LocaleCode): void {
 
 function applyLocaleStrings(): void {
   $('label-lang').textContent = t('languageLabel');
-  $('label-tab-dive').textContent = t('tabDive');
   $('label-tab-tasks').textContent = t('tabTasks');
   $('label-tab-upgrades').textContent = t('tabUpgrades');
   $('label-tab-wisps').textContent = t('tabWisps');
   $('label-tab-skins').textContent = t('tabSkins');
-  $('mode-normal-label').textContent = t('normalModeBtn');
-  $('mode-endless-label').textContent = t('endlessBtn');
+  $('btn-mode-normal').textContent = t('modeNormalShort');
+  $('btn-mode-endless').textContent = t('modeEndlessShort');
+  $('btn-play-campaign-label').textContent = `▶ ${t('ctaTapToDive')}`;
   $('supply-title').textContent = t('supplyDropTitle');
   $('supply-desc').textContent = t('supplyDropDesc');
   $('btn-reward-pearls').textContent = `🎬 ${t('supplyDropBtn')}`;
@@ -232,10 +233,15 @@ function refreshMenuUI(): void {
 
   const nextLvId = Math.min(HANDCRAFTED_LEVELS.length, save.unlockedLevel);
   const nextLv = HANDCRAFTED_LEVELS.find((l) => l.id === nextLvId) ?? HANDCRAFTED_LEVELS[0];
-  $('btn-play-campaign-label').textContent = t('tapToDive', { n: nextLv.id });
-  $('btn-play-campaign-sub').textContent = `${levelTitleLoc(nextLv.id, nextLv.title)} • ${nextLv.depth}m`;
-  $('mode-normal-sub').textContent = t('normalModeSub', { total: HANDCRAFTED_LEVELS.length });
-  $('mode-endless-sub').textContent = t('endlessSub', { m: save.endlessBestDepth });
+
+  $('btn-mode-normal').classList.toggle('active', selectedHomeMode === 'level');
+  $('btn-mode-endless').classList.toggle('active', selectedHomeMode === 'endless');
+  tapStageCta.classList.toggle('endless-active', selectedHomeMode === 'endless');
+  $('btn-play-campaign-label').textContent = `▶ ${t('ctaTapToDive')}`;
+  $('btn-play-campaign-sub').textContent =
+    selectedHomeMode === 'endless'
+      ? `∞ ${t('endlessBtn')} • ${t('endlessSub', { m: save.endlessBestDepth })}`
+      : `${t('hudLv', { n: nextLv.id })} • ${levelTitleLoc(nextLv.id, nextLv.title)} • ${nextLv.depth}m`;
 
   const affordable = countAffordableUpgrades(save);
   const shopBadge = $('shop-badge');
@@ -261,7 +267,6 @@ function refreshMenuUI(): void {
 
 function setHomeTab(tab: HomeTab, animate = true): void {
   activeHomeTab = tab;
-  $('home-tab-dive').classList.toggle('active', tab === 'dive');
   $('home-tab-tasks').classList.toggle('active', tab === 'tasks');
   $('home-tab-upgrades').classList.toggle('active', tab === 'upgrades');
   $('home-tab-wisps').classList.toggle('active', tab === 'wisps');
@@ -271,7 +276,6 @@ function setHomeTab(tab: HomeTab, animate = true): void {
   screenMenu.classList.toggle('panel-open', !isDive);
   engine.setMenuShowcaseFocus(!isDive);
   homeTabPanel.classList.toggle('hidden', isDive);
-  tapStageCta.classList.toggle('hidden', !isDive);
   diveQuickTray.classList.toggle('hidden', !isDive);
 
   if (!isDive) {
@@ -1047,6 +1051,10 @@ function wireButtons(): void {
   $('btn-hud-cam').onclick = toggleCamera;
 
   $('btn-play-campaign').onclick = () => {
+    if (selectedHomeMode === 'endless') {
+      startEndlessRun();
+      return;
+    }
     const nextLv = Math.min(HANDCRAFTED_LEVELS.length, saveManager.get().unlockedLevel);
     startLevelRun(nextLv);
   };
@@ -1073,10 +1081,6 @@ function wireButtons(): void {
     await saveManager.persist();
   };
 
-  $('home-tab-dive').onclick = () => {
-    soundEngine.playClick();
-    setHomeTab('dive');
-  };
   $('home-tab-tasks').onclick = () => {
     soundEngine.playClick();
     setHomeTab(activeHomeTab === 'tasks' ? 'dive' : 'tasks');
@@ -1099,10 +1103,16 @@ function wireButtons(): void {
   };
   $('btn-mode-normal').onclick = () => {
     soundEngine.playClick();
+    selectedHomeMode = 'level';
+    refreshMenuUI();
     renderLevelsModal();
     openModalWithSlam(modalLevels);
   };
-  $('btn-mode-endless').onclick = startEndlessRun;
+  $('btn-mode-endless').onclick = () => {
+    soundEngine.playClick();
+    selectedHomeMode = 'endless';
+    refreshMenuUI();
+  };
   screenMenu.addEventListener('pointermove', (e: PointerEvent) => {
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;

@@ -326,11 +326,27 @@ button {
 .trophy-row {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 34, 0.88);
+  border: 2.5px solid #0d1117;
+  box-shadow: 0 4px 0 #0d1117;
   pointer-events: auto;
+}
+
+.trophy-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.trophy-sep {
+  font-size: 12px;
+  font-weight: 800;
+  color: #475569;
 }
 
 .char-pill-btn {
@@ -713,17 +729,133 @@ button {
 .char-active-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(17, 24, 34, 0.88);
-  border: 2px solid #0d1117;
-  box-shadow: 0 3px 0 #0d1117;
+  gap: 5px;
   font-family: var(--font-tech);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #ffd166;
-  margin-top: 6px;
+}
+
+/* Middle Arena: Symmetrical Side Tabs Flanking Live 3D Wisp */
+.home-stage-grid {
+  position: relative;
+  z-index: 12;
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 4px 12px;
+  pointer-events: none;
+}
+
+.side-tabs-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.stage-center-window {
+  min-height: 120px;
+  height: 100%;
+}
+
+.side-nav-btn {
+  position: relative;
+  min-width: 82px;
+  padding: 10px 10px;
+  border: 3px solid #0d1117;
+  border-top-width: 3px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(26, 35, 46, 0.92) 0%, rgba(17, 24, 34, 0.95) 100%);
+  box-shadow: 0 5px 0 #0d1117, 0 0 18px rgba(124, 232, 255, 0.1);
+  color: #cbd5e1;
+  font-family: var(--font-ui);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.side-nav-btn:active {
+  transform: scaleX(1.07) scaleY(0.9) translateY(2px);
+}
+
+.side-nav-btn .ht-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.side-nav-btn .ht-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.side-nav-btn .badge-dot {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  border: 2px solid #0d1117;
+}
+
+#home-tab-tasks {
+  border-top-color: #34d399;
+  box-shadow: 0 5px 0 #0d1117, 0 0 16px rgba(52, 211, 153, 0.16);
+}
+
+#home-tab-upgrades {
+  border-top-color: #ffd166;
+  box-shadow: 0 5px 0 #0d1117, 0 0 16px rgba(255, 209, 102, 0.16);
+}
+
+#home-tab-wisps {
+  border-top-color: #a855f7;
+  box-shadow: 0 5px 0 #0d1117, 0 0 16px rgba(168, 85, 247, 0.18);
+}
+
+#home-tab-skins {
+  border-top-color: #ff9f1c;
+  box-shadow: 0 5px 0 #0d1117, 0 0 16px rgba(255, 159, 28, 0.18);
+}
+
+.side-nav-btn.active {
+  color: #f4f6f8;
+  transform: translateY(-2px) scale(1.04);
+}
+
+#home-tab-tasks.active {
+  border-color: #34d399;
+  background: linear-gradient(180deg, #173a2f 0%, #0f201b 100%);
+  box-shadow: 0 6px 0 #0d1117, 0 0 20px rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+#home-tab-upgrades.active {
+  border-color: #ffd166;
+  background: linear-gradient(180deg, #3c3018 0%, #1f190e 100%);
+  box-shadow: 0 6px 0 #0d1117, 0 0 20px rgba(255, 209, 102, 0.35);
+  color: #ffd166;
+}
+
+#home-tab-wisps.active {
+  border-color: #a855f7;
+  background: linear-gradient(180deg, #341d4e 0%, #1b1129 100%);
+  box-shadow: 0 6px 0 #0d1117, 0 0 20px rgba(168, 85, 247, 0.38);
+  color: #e9d5ff;
+}
+
+#home-tab-skins.active {
+  border-color: #ff9f1c;
+  background: linear-gradient(180deg, #422614 0%, #22140c 100%);
+  box-shadow: 0 6px 0 #0d1117, 0 0 20px rgba(255, 159, 28, 0.35);
+  color: #ffd166;
 }
 
 /* Home Menu Inline Tab Panel & 4-Tab Dock */
@@ -780,138 +912,89 @@ button {
   border: 1px solid #0d1117;
 }
 
-.home-tabs-bar {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
-  margin-bottom: 8px;
-}
-
-.home-tab {
-  position: relative;
+/* Mode Toggle [ NORMAL | ENDLESS ] + Main Bottom CTA */
+.home-bottom-cta-stack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 8px 3px;
-  border: 3px solid #0d1117;
-  border-radius: 13px;
-  background: linear-gradient(180deg, #1a232e 0%, #111822 100%);
-  box-shadow: 0 4px 0 #0d1117;
-  color: #94a3b8;
-  font-family: var(--font-ui);
-  cursor: pointer;
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 140ms ease, color 140ms ease;
+  gap: 10px;
+  width: 100%;
+  padding-bottom: 4px;
 }
 
-.home-tab:active {
-  transform: scaleX(1.06) scaleY(0.9) translateY(2px);
-}
-
-.ht-icon {
-  font-size: 17px;
-  line-height: 1;
-}
-
-.ht-label {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.home-tab.active {
-  color: #f4f6f8;
-  transform: translateY(-3px);
-  box-shadow: 0 6px 0 #0d1117;
-}
-
-#home-tab-dive.active {
-  border-color: #7ce8ff;
-  background: linear-gradient(180deg, #21374d 0%, #132231 100%);
-  color: #7ce8ff;
-}
-
-#home-tab-tasks.active {
-  border-color: #34d399;
-  background: linear-gradient(180deg, #173a2f 0%, #0f201b 100%);
-  color: #6ee7b7;
-}
-
-#home-tab-upgrades.active {
-  border-color: #ffd166;
-  background: linear-gradient(180deg, #3c3018 0%, #1f190e 100%);
-  color: #ffd166;
-}
-
-#home-tab-wisps.active {
-  border-color: #a855f7;
-  background: linear-gradient(180deg, #341d4e 0%, #1b1129 100%);
-  color: #e9d5ff;
-}
-
-#home-tab-skins.active {
-  border-color: #ff9f1c;
-  background: linear-gradient(180deg, #422614 0%, #22140c 100%);
-  color: #ffd166;
-}
-
-.home-tab .badge-dot {
-  position: absolute;
-  top: -6px;
-  right: -4px;
-  border: 2px solid #0d1117;
-}
-
-/* Home Mode Selector Buttons (Normal Mode -> Level Select | Endless Mode) */
-.mode-buttons-tray {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.mode-buttons-tray.hidden {
+.home-bottom-cta-stack.hidden {
   display: none;
 }
 
-.mode-btn {
-  min-width: 0;
-  width: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 10px 10px;
+.mode-toggle-pill {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #111822 0%, #0b1017 100%);
+  border: 3px solid #0d1117;
+  box-shadow: 0 4px 0 #0d1117;
 }
 
-.mode-btn-top {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.mode-btn-icon {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.mode-btn-title {
+.mode-seg-btn {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 7px 20px;
+  background: transparent;
+  color: #94a3b8;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 900;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), background 140ms ease, color 140ms ease;
 }
 
-.mode-btn-sub {
+.mode-seg-btn:active {
+  transform: scale(0.94);
+}
+
+#btn-mode-normal.active {
+  background: linear-gradient(180deg, #ffd166 0%, #ff9f1c 100%);
+  color: #0d1117;
+  border-color: #0d1117;
+}
+
+#btn-mode-endless.active {
+  background: linear-gradient(180deg, #7ce8ff 0%, #0ea5e9 100%);
+  color: #0d1117;
+  border-color: #0d1117;
+}
+
+.main-bottom-cta {
+  width: 100%;
+  max-width: 390px;
+  padding: 13px 18px;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 18px;
+  box-shadow: 0 6px 0 #0d1117, 0 0 24px rgba(255, 159, 28, 0.28);
+}
+
+.main-bottom-cta.endless-active {
+  background: linear-gradient(180deg, #7ce8ff 0%, #0ea5e9 100%);
+  box-shadow: 0 6px 0 #0d1117, 0 0 24px rgba(124, 232, 255, 0.32);
+}
+
+.cta-main-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+}
+
+.cta-main-sub {
   font-family: var(--font-tech);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
 /* Dedicated Tasks Tab Cards */

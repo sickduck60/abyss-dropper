@@ -73,28 +73,49 @@
           </div>
 
           <div class="trophy-row">
-            <span class="trophy-icon">🏆</span>
-            <span class="trophy-score" id="stat-best-score">0</span>
+            <span class="trophy-seg">
+              <span class="trophy-icon">🏆</span>
+              <span class="trophy-score" id="stat-best-score">0</span>
+            </span>
+            <span class="trophy-sep">|</span>
             <span class="levels-mini" id="stat-levels-cleared">0/6</span>
+            <span class="trophy-sep">|</span>
             <span class="char-active-chip" id="menu-char-label">🕯️ Ember Hood</span>
           </div>
         </div>
 
-        <!-- Open Interactive Center Stage (Tap Anywhere on Dive Tab to Launch!) -->
-        <button class="tap-stage-cta" id="btn-play-campaign" type="button">
-          <div class="tap-cue">
-            <span class="tap-ripple"></span>
-            <svg class="tap-hand-svg" viewBox="0 0 32 32" aria-hidden="true">
-              <path d="M13 4a2.2 2.2 0 0 1 2.2 2.2v7.6l1.3-.4a2 2 0 0 1 2.4 1.2l.4.9 1.4-.3a2 2 0 0 1 2.3 1.4l.3 1.2 1.2-.1a2 2 0 0 1 2.1 2l-.2 4.6a6.5 6.5 0 0 1-6.5 6.2h-3.6a6 6 0 0 1-4.8-2.4l-3.7-4.9a2 2 0 0 1 3.1-2.5l1.3 1.4V6.2A2.2 2.2 0 0 1 13 4z" fill="#F4F6F8" stroke="#0D1117" stroke-width="1.8" stroke-linejoin="round"/>
-            </svg>
+        <!-- Middle Stage: Symmetrical Side Tabs Flanking the Live 3D Wisp -->
+        <div class="home-stage-grid">
+          <div class="side-tabs-col left">
+            <button class="side-nav-btn" id="home-tab-tasks" type="button">
+              <span class="ht-icon">🎯</span>
+              <span class="ht-label" id="label-tab-tasks">Tasks</span>
+              <span class="badge-dot hidden" id="mission-badge">!</span>
+            </button>
+            <button class="side-nav-btn" id="home-tab-upgrades" type="button">
+              <span class="ht-icon">⚙️</span>
+              <span class="ht-label" id="label-tab-upgrades">Upgrades</span>
+              <span class="badge-dot hidden" id="shop-badge">!</span>
+            </button>
           </div>
-          <span class="tap-label" id="btn-play-campaign-label">TAP TO DIVE • LV 1</span>
-          <span class="tap-sub" id="btn-play-campaign-sub">Sunlit Cenote • 420m</span>
-        </button>
 
-        <!-- Home Menu Bottom Tabs & Inline Tab Panel -->
+          <div class="stage-center-window" id="stage-center-window" aria-hidden="true"></div>
+
+          <div class="side-tabs-col right">
+            <button class="side-nav-btn" id="home-tab-wisps" type="button">
+              <span class="ht-icon">👤</span>
+              <span class="ht-label" id="label-tab-wisps">Wisps</span>
+            </button>
+            <button class="side-nav-btn" id="home-tab-skins" type="button">
+              <span class="ht-icon">✨</span>
+              <span class="ht-label" id="label-tab-skins">Skins</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Home Menu Bottom Area: Inline Side Tab Panel OR Mode Toggle + Main CTA -->
         <div class="menu-bottom-dock">
-          <!-- Home Tab Content Panel (Upgrades / Wisps / Skins live right here!) -->
+          <!-- Side Tab Content Panel (Tasks / Upgrades / Wisps / Skins) -->
           <div class="home-panel arcade-panel hidden" id="home-tab-panel">
             <div class="home-panel-header">
               <h3 id="home-panel-title">DIVE RIG UPGRADES</h3>
@@ -118,47 +139,16 @@
             </div>
           </div>
 
-          <!-- 5 Separate Home Menu Tabs -->
-          <div class="home-tabs-bar">
-            <button class="home-tab active" id="home-tab-dive" type="button">
-              <span class="ht-icon">▶</span>
-              <span class="ht-label" id="label-tab-dive">Dive</span>
-            </button>
-            <button class="home-tab" id="home-tab-tasks" type="button">
-              <span class="ht-icon">🎯</span>
-              <span class="ht-label" id="label-tab-tasks">Tasks</span>
-              <span class="badge-dot hidden" id="mission-badge">!</span>
-            </button>
-            <button class="home-tab" id="home-tab-upgrades" type="button">
-              <span class="ht-icon">⚙️</span>
-              <span class="ht-label" id="label-tab-upgrades">Upgrades</span>
-              <span class="badge-dot hidden" id="shop-badge">!</span>
-            </button>
-            <button class="home-tab" id="home-tab-wisps" type="button">
-              <span class="ht-icon">👤</span>
-              <span class="ht-label" id="label-tab-wisps">Wisps</span>
-            </button>
-            <button class="home-tab" id="home-tab-skins" type="button">
-              <span class="ht-icon">✨</span>
-              <span class="ht-label" id="label-tab-skins">Skins</span>
-            </button>
-          </div>
+          <!-- Mode Toggle [ NORMAL | ENDLESS ] + Main Bottom CTA -->
+          <div class="home-bottom-cta-stack" id="dive-quick-tray">
+            <div class="mode-toggle-pill" role="tablist" aria-label="Game Mode">
+              <button class="mode-seg-btn active" id="btn-mode-normal" type="button">NORMAL</button>
+              <button class="mode-seg-btn" id="btn-mode-endless" type="button">ENDLESS</button>
+            </div>
 
-          <!-- Normal Mode (Level Select) & Endless Mode Home Buttons (Shown on Dive Tab) -->
-          <div class="mode-buttons-tray" id="dive-quick-tray">
-            <button class="gold-slab-btn mode-btn" id="btn-mode-normal" type="button">
-              <span class="mode-btn-top">
-                <span class="mode-btn-icon">🗺️</span>
-                <span class="mode-btn-title" id="mode-normal-label">NORMAL MODE</span>
-              </span>
-              <span class="mode-btn-sub" id="mode-normal-sub">Levels 1–6</span>
-            </button>
-            <button class="cyan-slab-btn mode-btn" id="btn-mode-endless" type="button">
-              <span class="mode-btn-top">
-                <span class="mode-btn-icon">∞</span>
-                <span class="mode-btn-title" id="mode-endless-label">ENDLESS MODE</span>
-              </span>
-              <span class="mode-btn-sub" id="mode-endless-sub">Best 0m</span>
+            <button class="gold-slab-btn main-bottom-cta" id="btn-play-campaign" type="button">
+              <span class="cta-main-title" id="btn-play-campaign-label">▶ TAP TO DIVE</span>
+              <span class="cta-main-sub" id="btn-play-campaign-sub">LV 1 • Sunlit Cenote • 420m</span>
             </button>
           </div>
         </div>

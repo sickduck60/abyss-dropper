@@ -1804,15 +1804,15 @@ export class AbyssEngine {
     this.updateShaftWrapping();
     this.updateSpeedLines(dt);
 
-    // Cute chibi spirit hovers playfully in the foreground; lifts above #home-tab-panel when tabs are open
+    // Cute chibi spirit centers between the side tabs; lifts cleanly above #home-tab-panel when open
     this.menuShowcaseElevated +=
       (this.menuShowcaseTarget - this.menuShowcaseElevated) * Math.min(1, dt * 8);
-    const liftY = this.menuShowcaseElevated * 1.95;
+    const liftY = this.menuShowcaseElevated * 0.85;
     const bobY = Math.sin(this.elapsedTotal * 3.2) * 0.22;
     this.diverGroup.visible = true;
     this.diverGroup.position.set(
       this.menuPointerX * 0.45,
-      this.playerY - 1.35 + liftY + bobY,
+      this.playerY - 0.55 + liftY + bobY,
       1.6
     );
     this.diverGroup.rotation.set(
