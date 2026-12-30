@@ -79,12 +79,13 @@ const screenMenu = $('screen-menu');
 const screenHud = $('screen-hud');
 
 const modalLevels = $('modal-levels');
+const modalSettings = $('modal-settings');
 const modalPause = $('modal-pause');
 const modalClear = $('modal-clear');
 const modalGameOver = $('modal-gameover');
+const drawerBackdrop = $('drawer-backdrop');
 const homeTabPanel = $('home-tab-panel');
 const tapStageCta = $('btn-play-campaign');
-const diveQuickTray = $('dive-quick-tray');
 
 const hudToast = $('hud-toast');
 const hudCallout = $('hud-callout');
@@ -112,7 +113,6 @@ let lastGameOverResult: GameOverResult | null = null;
 type HomeTab = 'dive' | 'tasks' | 'upgrades' | 'wisps' | 'skins';
 let activeHomeTab: HomeTab = 'dive';
 let selectedHomeMode: 'level' | 'endless' = 'level';
-let settingsPopOpen = false;
 
 function populateLanguageSelect(currentLoc: LocaleCode): void {
   const sel = $('select-lang') as HTMLSelectElement;
@@ -164,7 +164,25 @@ function applyLocaleStrings(): void {
   $('btn-go-menu').textContent = t('menuBtn');
 }
 
+function spawnMenuBubbles(): void {
+  const layer = $('bubbles-layer');
+  layer.innerHTML = '';
+  for (let i = 0; i < 22; i++) {
+    const b = document.createElement('div');
+    const size = Math.random() * 10 + 4;
+    b.className = 'bio-bubble';
+    b.style.width = `${size}px`;
+    b.style.height = `${size}px`;
+    b.style.left = `${Math.random() * 100}%`;
+    b.style.bottom = `-${Math.random() * 40 + 10}px`;
+    b.style.animation = `bubbleUp ${Math.random() * 7 + 5.5}s linear infinite`;
+    b.style.animationDelay = `-${Math.random() * 10}s`;
+    layer.appendChild(b);
+  }
+}
+
 async function bootstrap(): Promise<void> {
+  spawnMenuBubbles();
   const container = $('game-container');
   engine = new AbyssEngine(container);
   engine.returnToMenuShowcase();
@@ -265,7 +283,7 @@ function refreshMenuUI(): void {
   refreshCamLabels();
 }
 
-function setHomeTab(tab: HomeTab, animate = true): void {
+function setHomeTab(tab: HomeTab, _animate = true): void {
   activeHomeTab = tab;
   $('home-tab-tasks').classList.toggle('active', tab === 'tasks');
   $('home-tab-upgrades').classList.toggle('active', tab === 'upgrades');
@@ -275,12 +293,12 @@ function setHomeTab(tab: HomeTab, animate = true): void {
   const isDive = tab === 'dive';
   screenMenu.classList.toggle('panel-open', !isDive);
   engine.setMenuShowcaseFocus(!isDive);
-  homeTabPanel.classList.toggle('hidden', isDive);
-  diveQuickTray.classList.toggle('hidden', !isDive);
+  drawerBackdrop.classList.toggle('hidden', isDive);
 
   if (!isDive) {
+    homeTabPanel.classList.remove('top-tasks', 'top-upgrades', 'top-wisps', 'top-skins');
+    homeTabPanel.classList.add(`top-${tab}`);
     renderHomePanel();
-    if (animate) slamElement(homeTabPanel);
   }
 }
 
@@ -319,9 +337,8 @@ function updateMissionProgressFromRun(stats: {
 
 function refreshSoundLabels(): void {
   const save = saveManager.get();
-  const label = save.mutedByUser ? '🔇' : '🔊';
-  $('btn-menu-sound').textContent = label;
-  $('btn-hud-sound').textContent = label;
+  $('btn-menu-sound').classList.toggle('active', !save.mutedByUser);
+  $('btn-hud-sound').textContent = save.mutedByUser ? '🔇' : '🔊';
 }
 
 function refreshCamLabels(): void {
@@ -376,6 +393,8 @@ function startEndlessRun(): void {
 }
 
 function closeAllModals(): void {
+  drawerBackdrop.classList.add('hidden');
+  modalSettings.classList.add('hidden');
   modalLevels.classList.add('hidden');
   modalPause.classList.add('hidden');
   modalClear.classList.add('hidden');
@@ -790,12 +809,13 @@ function renderLevelsModal(): void {
     const best = save.levelBestScores[String(lv.id)] ?? 0;
     const theme = BIOME_THEMES[lv.biome];
 
+    const isCurrent = !locked && lv.id === save.unlockedLevel;
     const tile = document.createElement('button');
-    tile.className = `level-node${locked ? ' locked' : ''}`;
+    tile.className = `level-node${locked ? ' locked' : isCurrent ? ' current' : ''}`;
     const locTitle = levelTitleLoc(lv.id, lv.title);
     const locSub = levelSubLoc(lv.id, theme.subtitle);
     tile.innerHTML = `
-      <div class="node-marker" style="border-color:${theme.accentHex};color:${theme.accentHex}">${lv.id}</div>
+      <div class="node-marker">${lv.id}</div>
       <div class="node-body">
         <div class="node-top">
           <span class="level-name">${locTitle}</span>
@@ -815,7 +835,7 @@ function renderLevelsModal(): void {
   const endlessNode = document.createElement('button');
   endlessNode.className = 'level-node endless-node';
   endlessNode.innerHTML = `
-    <div class="node-marker" style="border-color:#7CE8FF;color:#7CE8FF">∞</div>
+    <div class="node-marker">∞</div>
     <div class="node-body">
       <div class="node-top">
         <span class="level-name">${t('endlessBtn')}</span>
@@ -917,7 +937,7 @@ function renderHomePanel(): void {
       </div>
       <div class="upgrade-footer">
         <span class="upgrade-lv" style="color:${ch.accentCss}">${equipped ? t('statusSelected') : unlocked ? t('statusUnlocked') : t('statusLocked')}</span>
-        <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
+        <button class="upgrade-buy${equipped ? ' is-active' : ''}" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
           ${equipped ? t('btnActive') : unlocked ? t('btnSelect') : `${PEAR_SVG_SMALL} ${ch.cost}`}
         </button>
       </div>
@@ -970,7 +990,7 @@ function renderHomePanel(): void {
       </div>
       <div class="upgrade-footer">
         <span class="upgrade-lv" style="color:${spec.accent}">${t('lvShort', { lv, max: spec.maxLevel })}</span>
-        <button class="upgrade-buy" ${canAfford ? '' : 'disabled'}>
+        <button class="upgrade-buy${isMax ? ' is-active' : ''}" ${canAfford ? '' : 'disabled'}>
           ${isMax ? t('btnMaxed') : `${PEAR_SVG_SMALL} ${cost}`}
         </button>
       </div>
@@ -1018,7 +1038,7 @@ function renderHomePanel(): void {
       </div>
       <div class="upgrade-footer">
         <span class="upgrade-lv" style="color:${skin.accentCss}">${equipped ? t('statusEquipped') : unlocked ? t('statusUnlocked') : t('statusLocked')}</span>
-        <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
+        <button class="upgrade-buy${equipped ? ' is-active' : ''}" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
           ${equipped ? t('btnActive') : unlocked ? t('btnEquip') : `${PEAR_SVG_SMALL} ${skin.cost}`}
         </button>
       </div>
@@ -1060,15 +1080,47 @@ function wireButtons(): void {
   };
   $('btn-play-endless').onclick = startEndlessRun;
 
+  $('btn-play-campaign-sub').onclick = (e: MouseEvent) => {
+    e.stopPropagation();
+    soundEngine.playClick();
+    renderLevelsModal();
+    openModalWithSlam(modalLevels);
+  };
+  $('btn-open-map').onclick = () => {
+    soundEngine.playClick();
+    renderLevelsModal();
+    openModalWithSlam(modalLevels);
+  };
   $('btn-close-levels').onclick = () => {
     soundEngine.playClick();
     modalLevels.classList.add('hidden');
   };
+  modalLevels.onclick = (e: MouseEvent) => {
+    if (e.target === modalLevels) {
+      soundEngine.playClick();
+      modalLevels.classList.add('hidden');
+    }
+  };
 
   $('btn-menu-settings').onclick = () => {
     soundEngine.playClick();
-    settingsPopOpen = !settingsPopOpen;
-    $('menu-settings-pop').classList.toggle('hidden', !settingsPopOpen);
+    modalSettings.classList.remove('hidden');
+  };
+  $('btn-close-settings').onclick = () => {
+    soundEngine.playClick();
+    modalSettings.classList.add('hidden');
+  };
+  modalSettings.onclick = (e: MouseEvent) => {
+    if (e.target === modalSettings) {
+      soundEngine.playClick();
+      modalSettings.classList.add('hidden');
+    }
+  };
+  drawerBackdrop.onclick = (e: MouseEvent) => {
+    if (e.target === drawerBackdrop) {
+      soundEngine.playClick();
+      setHomeTab('dive');
+    }
   };
   ($('select-lang') as HTMLSelectElement).onchange = async (e) => {
     soundEngine.playClick();
