@@ -146,6 +146,11 @@ export class AbyssEngine {
   private cloakHem!: THREE.Mesh;
   private cloakTailLeft!: THREE.Mesh;
   private cloakTailRight!: THREE.Mesh;
+  private leftEyeGroup = new THREE.Group();
+  private rightEyeGroup = new THREE.Group();
+  private footLeft!: THREE.Mesh;
+  private footRight!: THREE.Mesh;
+  private blinkTimer = 2.6;
   private coreGroup = new THREE.Group();
   private coreCrystal!: THREE.Mesh;
   private coreMat!: THREE.MeshStandardMaterial;
@@ -415,66 +420,148 @@ export class AbyssEngine {
       opacity: 0.88,
     });
 
-    // Oversized billowing cloak (Tattered Charcoal #3B4252)
-    const cloakGeo = new THREE.CylinderGeometry(0.36, 1.08, 1.28, 16, 4, true);
+    // Cozy oversized bell cloak (softer, rounder chibi silhouette)
+    const cloakGeo = new THREE.CylinderGeometry(0.38, 1.02, 1.12, 18, 4, true);
     this.cloakMesh = new THREE.Mesh(cloakGeo, this.cloakMat);
-    this.cloakMesh.position.y = -0.14;
+    this.cloakMesh.position.y = -0.18;
     this.diverGroup.add(this.cloakMesh);
 
     // Luminous ember-amber hem around the oversized cloak
-    const hemGeo = new THREE.TorusGeometry(1.06, 0.042, 6, 30);
+    const hemGeo = new THREE.TorusGeometry(1.0, 0.045, 8, 30);
     this.cloakHem = new THREE.Mesh(hemGeo, this.cloakTrimMat);
     this.cloakHem.rotation.x = Math.PI / 2;
-    this.cloakHem.position.y = -0.76;
+    this.cloakHem.position.y = -0.72;
     this.diverGroup.add(this.cloakHem);
 
-    // Hooded head & pointed hood tip
+    // Puffy cozy neck scarf wrap
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.41, 0.11, 10, 22),
+      this.cloakMat
+    );
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 0.24, -0.02);
+    this.diverGroup.add(collar);
+
+    // Plump chibi hooded head, rounded little ear tufts & floppy hood tip
     const hoodGroup = new THREE.Group();
-    hoodGroup.position.set(0, 0.46, 0);
+    hoodGroup.position.set(0, 0.52, -0.02);
 
     const hoodDome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.41, 16, 12),
+      new THREE.SphereGeometry(0.49, 18, 14),
       this.cloakMat
     );
+    hoodDome.scale.set(1.08, 0.96, 1.04);
     hoodGroup.add(hoodDome);
 
+    // Cute rounded little ear tufts peeking on top-sides of the hood
+    const earGeo = new THREE.SphereGeometry(0.145, 10, 10);
+    const earL = new THREE.Mesh(earGeo, this.cloakMat);
+    earL.scale.set(0.9, 1.25, 0.8);
+    earL.position.set(-0.34, 0.36, 0.06);
+    earL.rotation.z = 0.42;
+    const earR = new THREE.Mesh(earGeo, this.cloakMat);
+    earR.scale.set(0.9, 1.25, 0.8);
+    earR.position.set(0.34, 0.36, 0.06);
+    earR.rotation.z = -0.42;
+    hoodGroup.add(earL, earR);
+
+    // Soft floppy hood tail + tiny glowing pom-pom tip
     const hoodTip = new THREE.Mesh(
-      new THREE.ConeGeometry(0.31, 0.72, 12),
+      new THREE.ConeGeometry(0.26, 0.54, 12),
       this.cloakMat
     );
-    hoodTip.position.set(0, 0.34, 0.24);
-    hoodTip.rotation.x = 0.65;
+    hoodTip.position.set(0, 0.3, 0.3);
+    hoodTip.rotation.x = 0.82;
     hoodGroup.add(hoodTip);
 
-    // Dark face cavity + twin Pale Spectral Cyan eyes (#7CE8FF)
+    const pomTip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.085, 10, 10),
+      this.cloakTrimMat
+    );
+    pomTip.position.set(0, 0.47, 0.5);
+    hoodGroup.add(pomTip);
+
+    // Dark face cavity + big expressive spectral cyan eyes + catchlights + blush
     const faceShadow = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 12, 10),
+      new THREE.SphereGeometry(0.37, 14, 12),
       new THREE.MeshBasicMaterial({ color: 0x05070b })
     );
-    faceShadow.position.set(0, -0.06, -0.12);
+    faceShadow.position.set(0, -0.06, -0.16);
     hoodGroup.add(faceShadow);
 
-    const eyeGeo = new THREE.SphereGeometry(0.074, 8, 8);
+    const eyeGeo = new THREE.SphereGeometry(0.095, 10, 10);
     this.eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
-    const leftEye = new THREE.Mesh(eyeGeo, this.eyeMat);
-    leftEye.position.set(-0.13, -0.06, -0.4);
-    const rightEye = new THREE.Mesh(eyeGeo, this.eyeMat);
-    rightEye.position.set(0.13, -0.06, -0.4);
-    hoodGroup.add(leftEye, rightEye);
+    const catchGeo = new THREE.SphereGeometry(0.032, 6, 6);
+    const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    this.leftEyeGroup.position.set(-0.16, -0.06, -0.48);
+    const leftEyeMesh = new THREE.Mesh(eyeGeo, this.eyeMat);
+    leftEyeMesh.scale.set(0.95, 1.32, 0.68);
+    const leftCatch = new THREE.Mesh(catchGeo, catchMat);
+    leftCatch.position.set(0.028, 0.045, -0.055);
+    this.leftEyeGroup.add(leftEyeMesh, leftCatch);
+
+    this.rightEyeGroup.position.set(0.16, -0.06, -0.48);
+    const rightEyeMesh = new THREE.Mesh(eyeGeo, this.eyeMat);
+    rightEyeMesh.scale.set(0.95, 1.32, 0.68);
+    const rightCatch = new THREE.Mesh(catchGeo, catchMat);
+    rightCatch.position.set(0.028, 0.045, -0.055);
+    this.rightEyeGroup.add(rightEyeMesh, rightCatch);
+
+    hoodGroup.add(this.leftEyeGroup, this.rightEyeGroup);
+
+    // Soft rosy-amber blush cheeks under the eyes
+    const cheekGeo = new THREE.SphereGeometry(0.065, 8, 8);
+    const cheekMat = new THREE.MeshBasicMaterial({
+      color: 0xfb7185,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const cheekL = new THREE.Mesh(cheekGeo, cheekMat);
+    cheekL.scale.set(1.2, 0.72, 0.5);
+    cheekL.position.set(-0.24, -0.18, -0.43);
+    const cheekR = new THREE.Mesh(cheekGeo, cheekMat);
+    cheekR.scale.set(1.2, 0.72, 0.5);
+    cheekR.position.set(0.24, -0.18, -0.43);
+    hoodGroup.add(cheekL, cheekR);
 
     this.diverGroup.add(hoodGroup);
 
-    // Two trailing cloth scarf/cloak tails fluttering upward in the dive updraft
-    const tailGeo = new THREE.BoxGeometry(0.24, 1.15, 0.04);
-    tailGeo.translate(0, 0.57, 0);
+    // Stubby cute cloak-sleeve arms reaching forward to hug the fragile core
+    const armGeo = new THREE.CapsuleGeometry(0.105, 0.24, 6, 10);
+    const armL = new THREE.Mesh(armGeo, this.cloakMat);
+    armL.position.set(-0.37, -0.26, -0.28);
+    armL.rotation.set(0.95, 0, -0.58);
+    const armR = new THREE.Mesh(armGeo, this.cloakMat);
+    armR.position.set(0.37, -0.26, -0.28);
+    armR.rotation.set(0.95, 0, 0.58);
+    this.diverGroup.add(armL, armR);
+
+    // Tiny stubby spirit feet peeking out under the cloak hem
+    const footGeo = new THREE.SphereGeometry(0.115, 10, 8);
+    const footMat = new THREE.MeshStandardMaterial({
+      color: 0x1e2430,
+      roughness: 0.85,
+    });
+    this.footLeft = new THREE.Mesh(footGeo, footMat);
+    this.footLeft.scale.set(0.95, 0.8, 1.3);
+    this.footLeft.position.set(-0.2, -0.78, -0.05);
+    this.footRight = new THREE.Mesh(footGeo, footMat);
+    this.footRight.scale.set(0.95, 0.8, 1.3);
+    this.footRight.position.set(0.2, -0.78, -0.05);
+    this.diverGroup.add(this.footLeft, this.footRight);
+
+    // Two fluttering scarf ribbons trailing behind the hood
+    const tailGeo = new THREE.CapsuleGeometry(0.085, 0.72, 4, 8);
+    tailGeo.translate(0, 0.4, 0);
     this.cloakTailLeft = new THREE.Mesh(tailGeo, this.cloakMat);
-    this.cloakTailLeft.position.set(-0.24, 0.35, 0.28);
+    this.cloakTailLeft.position.set(-0.22, 0.35, 0.34);
     this.cloakTailRight = new THREE.Mesh(tailGeo, this.cloakMat);
-    this.cloakTailRight.position.set(0.24, 0.35, 0.28);
+    this.cloakTailRight.position.set(0.22, 0.35, 0.34);
     this.diverGroup.add(this.cloakTailLeft, this.cloakTailRight);
 
-    // Fragile glowing ember-core (#FF9F1C -> #FFF3B0 on combo/speed)
-    this.coreGroup.position.set(0, -0.46, -0.52);
+    // Fragile glowing ember-orb core cradled gently in its arms (#FF9F1C -> #FFF3B0)
+    this.coreGroup.position.set(0, -0.36, -0.52);
 
     this.coreMat = new THREE.MeshStandardMaterial({
       color: PALETTE.emberAmber,
@@ -484,19 +571,19 @@ export class AbyssEngine {
       metalness: 0.3,
     });
     this.coreCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.32, 0),
+      new THREE.OctahedronGeometry(0.29, 1),
       this.coreMat
     );
     this.coreGroup.add(this.coreCrystal);
 
     const innerCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 10, 10),
+      new THREE.SphereGeometry(0.15, 10, 10),
       new THREE.MeshBasicMaterial({ color: PALETTE.flameWhiteGold })
     );
     this.coreGroup.add(innerCore);
 
     this.coreHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.46, 0.028, 6, 24),
+      new THREE.TorusGeometry(0.42, 0.026, 6, 24),
       new THREE.MeshBasicMaterial({
         color: PALETTE.warmGold,
         transparent: true,
@@ -514,7 +601,7 @@ export class AbyssEngine {
         depthWrite: false,
       })
     );
-    this.coreGlowSprite.scale.setScalar(1.75);
+    this.coreGlowSprite.scale.setScalar(1.65);
     this.coreGroup.add(this.coreGlowSprite);
 
     this.diverGroup.add(this.coreGroup);
@@ -1968,12 +2055,24 @@ export class AbyssEngine {
     this.cloakMesh.scale.set(targetCloakSpread, targetCloakHeight, targetCloakSpread);
     this.cloakHem.scale.set(targetCloakSpread, targetCloakSpread, 1);
 
-    // Flutter trailing scarf/cloak ribbons in the upward rush of air
+    // Flutter trailing scarf/cloak ribbons & cute dangling feet
     const flutterSpeed = 10 + this.fallSpeed * 0.14;
     this.cloakTailLeft.rotation.x = 0.25 + Math.sin(this.elapsedTotal * flutterSpeed) * 0.22;
     this.cloakTailLeft.rotation.z = 0.18 + Math.cos(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
     this.cloakTailRight.rotation.x = 0.25 + Math.cos(this.elapsedTotal * flutterSpeed) * 0.22;
     this.cloakTailRight.rotation.z = -0.18 - Math.sin(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
+
+    this.footLeft.position.y = -0.76 + Math.sin(this.elapsedTotal * 12) * 0.05;
+    this.footRight.position.y = -0.76 - Math.sin(this.elapsedTotal * 12) * 0.05;
+
+    // Periodic cute eye blink
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= -0.12) {
+      this.blinkTimer = 2.4 + Math.random() * 1.6;
+    }
+    const eyeScaleY = this.blinkTimer < 0 ? 0.14 : 1.0;
+    this.leftEyeGroup.scale.y = eyeScaleY;
+    this.rightEyeGroup.scale.y = eyeScaleY;
 
     // Fragile ember core: skin base -> #FFF3B0 White-Gold Flame as speed/combo rises
     const heat = THREE.MathUtils.clamp(
