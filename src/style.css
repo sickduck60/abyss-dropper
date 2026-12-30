@@ -1332,16 +1332,47 @@ select {
   transform: translateX(24px);
 }
 
-.lang-select {
-  background: rgba(2, 6, 23, 0.75);
-  border: 2px solid rgba(103, 232, 249, 0.4);
+.lang-trigger-btn {
   border-radius: 999px;
-  padding: 6px 14px;
+  padding: 7px 14px;
   font-size: 12px;
+  gap: 6px;
+}
+
+.lang-caret {
+  font-size: 11px;
+  opacity: 0.85;
+  transition: transform 0.18s ease;
+}
+
+.lang-trigger-btn[aria-expanded='true'] .lang-caret {
+  transform: rotate(180deg);
+}
+
+.lang-menu {
+  border-radius: 24px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.lang-opt-btn {
+  border-radius: 16px;
+  padding: 8px 10px;
+  font-size: 11.5px;
   font-weight: 800;
-  color: #cffafe;
-  outline: none;
-  cursor: pointer;
+  justify-content: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lang-opt-btn.active {
+  background: linear-gradient(180deg, #a5f3fc 0%, #22d3ee 55%, #0284c7 100%);
+  color: #032234;
+  border: 2px solid #ecfeff;
+  box-shadow: 0 3px 0 #075985, inset 0 2px 0 rgba(255, 255, 255, 0.7);
 }
 
 /* Descent Map Vertical Path */

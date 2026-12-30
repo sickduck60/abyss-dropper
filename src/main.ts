@@ -192,15 +192,42 @@ let activeHomeTab: HomeTab = 'dive';
 let selectedHomeMode: 'level' | 'endless' = 'level';
 
 function populateLanguageSelect(currentLoc: LocaleCode): void {
-  const sel = $('select-lang') as HTMLSelectElement;
-  sel.innerHTML = '';
+  const menu = $('lang-menu');
+  const currentLbl = $('lang-current-label');
+  menu.innerHTML = '';
+
+  const activeItem =
+    SUPPORTED_LOCALES.find((l) => l.code === currentLoc) ?? SUPPORTED_LOCALES[0];
+  currentLbl.textContent = activeItem.label;
+
   for (const item of SUPPORTED_LOCALES) {
-    const opt = document.createElement('option');
-    opt.value = item.code;
-    opt.textContent = item.label;
-    sel.appendChild(opt);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cta-slate bouncy lang-opt-btn${item.code === currentLoc ? ' active' : ''}`;
+    btn.dataset.lang = item.code;
+    btn.textContent = item.label;
+    btn.onclick = async () => {
+      soundEngine.playClick();
+      const loc = normalizeLocale(item.code);
+      const save = saveManager.get();
+      save.language = loc;
+      setLocale(loc);
+      populateLanguageSelect(loc);
+      applyLocaleStrings();
+      refreshMenuUI();
+      toggleLangMenu(false);
+      await saveManager.persist();
+    };
+    menu.appendChild(btn);
   }
-  sel.value = currentLoc;
+}
+
+function toggleLangMenu(open?: boolean): void {
+  const menu = $('lang-menu');
+  const toggleBtn = $('btn-lang-toggle');
+  const next = open !== undefined ? open : menu.classList.contains('hidden');
+  menu.classList.toggle('hidden', !next);
+  toggleBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
 }
 
 function applyLocaleStrings(): void {
@@ -1196,15 +1223,18 @@ function wireButtons(): void {
 
   $('btn-menu-settings').onclick = () => {
     soundEngine.playClick();
+    toggleLangMenu(false);
     modalSettings.classList.remove('hidden');
   };
   $('btn-close-settings').onclick = () => {
     soundEngine.playClick();
+    toggleLangMenu(false);
     modalSettings.classList.add('hidden');
   };
   modalSettings.onclick = (e: MouseEvent) => {
     if (e.target === modalSettings) {
       soundEngine.playClick();
+      toggleLangMenu(false);
       modalSettings.classList.add('hidden');
     }
   };
@@ -1214,15 +1244,9 @@ function wireButtons(): void {
       setHomeTab('dive');
     }
   };
-  ($('select-lang') as HTMLSelectElement).onchange = async (e) => {
+  $('btn-lang-toggle').onclick = () => {
     soundEngine.playClick();
-    const loc = normalizeLocale((e.target as HTMLSelectElement).value);
-    const save = saveManager.get();
-    save.language = loc;
-    setLocale(loc);
-    applyLocaleStrings();
-    refreshMenuUI();
-    await saveManager.persist();
+    toggleLangMenu();
   };
 
   $('home-tab-tasks').onclick = () => {

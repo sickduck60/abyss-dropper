@@ -194,9 +194,13 @@
             </div>
 
             <div class="gloss-pill setting-row">
-              <label class="setting-name" for="select-lang" id="label-lang">Region</label>
-              <select id="select-lang" class="lang-select"></select>
+              <span class="setting-name" id="label-lang">Region</span>
+              <button class="cta-slate bouncy lang-trigger-btn" id="btn-lang-toggle" type="button" aria-expanded="false">
+                <span id="lang-current-label">EN • English</span>
+                <span class="lang-caret" id="lang-caret">▾</span>
+              </button>
             </div>
+            <div class="gloss-pill lang-menu anim-pop hidden" id="lang-menu" role="listbox"></div>
           </div>
         </div>
       </div>
