@@ -494,27 +494,27 @@ export class AbyssEngine {
     };
 
     // === 1. EMBER HOOD (Chibi Hooded Spirit) ===
-    const cloakGeo = new THREE.CylinderGeometry(0.38, 1.02, 1.12, 18, 4, true);
+    const cloakGeo = new THREE.CylinderGeometry(0.34, 0.72, 1.04, 18, 4, true);
     this.cloakMesh = new THREE.Mesh(cloakGeo, this.cloakMat);
-    this.cloakMesh.position.y = -0.18;
+    this.cloakMesh.position.set(0, -0.22, 0.1);
     hoodChar.add(this.cloakMesh);
 
-    const hemGeo = new THREE.TorusGeometry(1.0, 0.045, 8, 30);
+    const hemGeo = new THREE.TorusGeometry(0.71, 0.045, 8, 30);
     this.cloakHem = new THREE.Mesh(hemGeo, this.cloakTrimMat);
     this.cloakHem.rotation.x = Math.PI / 2;
-    this.cloakHem.position.y = -0.72;
+    this.cloakHem.position.set(0, -0.73, 0.1);
     hoodChar.add(this.cloakHem);
 
     const collar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.41, 0.11, 10, 22),
+      new THREE.TorusGeometry(0.36, 0.085, 10, 22),
       this.cloakMat
     );
     collar.rotation.x = Math.PI / 2;
-    collar.position.set(0, 0.24, -0.02);
+    collar.position.set(0, 0.24, 0.0);
     hoodChar.add(collar);
 
     const hoodGroup = new THREE.Group();
-    hoodGroup.position.set(0, 0.52, -0.02);
+    hoodGroup.position.set(0, 0.58, 0.0);
 
     const hoodDome = new THREE.Mesh(
       new THREE.SphereGeometry(0.49, 18, 14),
@@ -582,13 +582,13 @@ export class AbyssEngine {
 
     hoodChar.add(hoodGroup);
 
-    const armGeo = new THREE.CapsuleGeometry(0.105, 0.24, 6, 10);
+    const armGeo = new THREE.CapsuleGeometry(0.095, 0.24, 6, 10);
     const armL = new THREE.Mesh(armGeo, this.cloakMat);
-    armL.position.set(-0.37, -0.26, -0.28);
-    armL.rotation.set(0.95, 0, -0.58);
+    armL.position.set(-0.36, -0.34, -0.58);
+    armL.rotation.set(1.22, 0, -0.38);
     const armR = new THREE.Mesh(armGeo, this.cloakMat);
-    armR.position.set(0.37, -0.26, -0.28);
-    armR.rotation.set(0.95, 0, 0.58);
+    armR.position.set(0.36, -0.34, -0.58);
+    armR.rotation.set(1.22, 0, 0.38);
     hoodChar.add(armL, armR);
 
     const footGeo = new THREE.SphereGeometry(0.115, 10, 8);
@@ -598,10 +598,10 @@ export class AbyssEngine {
     });
     this.footLeft = new THREE.Mesh(footGeo, footMat);
     this.footLeft.scale.set(0.95, 0.8, 1.3);
-    this.footLeft.position.set(-0.2, -0.78, -0.05);
+    this.footLeft.position.set(-0.2, -0.78, 0.04);
     this.footRight = new THREE.Mesh(footGeo, footMat);
     this.footRight.scale.set(0.95, 0.8, 1.3);
-    this.footRight.position.set(0.2, -0.78, -0.05);
+    this.footRight.position.set(0.2, -0.78, 0.04);
     hoodChar.add(this.footLeft, this.footRight);
 
     const tailGeo = new THREE.CapsuleGeometry(0.085, 0.72, 4, 8);
@@ -764,8 +764,8 @@ export class AbyssEngine {
 
     this.diverGroup.add(hoodChar, lumiChar, cosmiChar, sparkChar, jellyChar, sporeChar);
 
-    // Fragile glowing ember-orb core (shared across characters)
-    this.coreGroup.position.set(0, -0.36, -0.52);
+    // Fragile glowing ember-orb core held cleanly in front of Ember Hood's cloak
+    this.coreGroup.position.set(0, -0.44, -0.96);
 
     this.coreMat = new THREE.MeshStandardMaterial({
       color: PALETTE.emberAmber,
@@ -775,19 +775,19 @@ export class AbyssEngine {
       metalness: 0.3,
     });
     this.coreCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.29, 1),
+      new THREE.OctahedronGeometry(0.25, 1),
       this.coreMat
     );
     this.coreGroup.add(this.coreCrystal);
 
     const innerCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.15, 10, 10),
+      new THREE.SphereGeometry(0.13, 10, 10),
       new THREE.MeshBasicMaterial({ color: PALETTE.flameWhiteGold })
     );
     this.coreGroup.add(innerCore);
 
     this.coreHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.026, 6, 24),
+      new THREE.TorusGeometry(0.34, 0.024, 6, 24),
       new THREE.MeshBasicMaterial({
         color: PALETTE.warmGold,
         transparent: true,
@@ -811,7 +811,7 @@ export class AbyssEngine {
     this.diverGroup.add(this.coreGroup);
 
     // Fragile-core ward bubble (Spectral Cyan when Shield upgrade is active)
-    const shieldGeo = new THREE.SphereGeometry(1.16, 18, 14);
+    const shieldGeo = new THREE.SphereGeometry(1.36, 18, 14);
     const shieldMat = new THREE.MeshBasicMaterial({
       color: PALETTE.spectralCyan,
       transparent: true,
@@ -2392,7 +2392,7 @@ export class AbyssEngine {
     const flutterSpeed = 10 + (this.mode === 'menu' ? 0 : this.fallSpeed * 0.14);
 
     // Hooded Spirit animations
-    const targetCloakSpread = isBraking ? 1.28 : 1.0 + Math.sin(t * 9) * 0.035;
+    const targetCloakSpread = isBraking ? 1.18 : 1.0 + Math.sin(t * 9) * 0.035;
     const targetCloakHeight = isBraking ? 0.86 : 1.0;
     this.cloakMesh.scale.set(targetCloakSpread, targetCloakHeight, targetCloakSpread);
     this.cloakHem.scale.set(targetCloakSpread, targetCloakSpread, 1);
