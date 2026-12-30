@@ -28,15 +28,14 @@
 
       <!-- Main Menu Overlay (Cohesive Abyss Arcade + 4 Home Tabs) -->
       <div id="screen-menu" class="overlay-screen menu-arcade">
-        <!-- Top Bar: Settings/Region Hex | Hanging Level Signpost | Currency Bars -->
+        <!-- Top Bar: Settings/Region Hex | Currency Bars -->
         <div class="menu-top-bar">
           <div class="menu-top-left">
             <button class="hex-btn purple" id="btn-menu-settings" title="Settings &amp; Region">
               <svg class="hex-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zm8.2 4.3-.9-.6c.1-.5.1-1 0-1.5l.9-.6c.4-.3.5-.8.3-1.2l-1-1.7c-.2-.4-.7-.6-1.2-.4l-1 .4c-.4-.3-.8-.6-1.3-.8l-.2-1.1c-.1-.5-.5-.8-1-.8h-2c-.5 0-.9.3-1 .8l-.2 1.1c-.5.2-.9.5-1.3.8l-1-.4c-.5-.2-1 0-1.2.4l-1 1.7c-.2.4-.1.9.3 1.2l.9.6c-.1.5-.1 1 0 1.5l-.9.6c-.4.3-.5.8-.3 1.2l1 1.7c.2.4.7.6 1.2.4l1-.4c.4.3.8.6 1.3.8l.2 1.1c.1.5.5.8 1 .8h2c.5 0 .9-.3 1-.8l.2-1.1c.5-.2.9-.5 1.3-.8l1 .4c.5.2 1 0 1.2-.4l1-1.7c.2-.4.1-.9-.3-1.2z" fill="#F4F6F8"/></svg>
-              <span class="badge-dot hidden" id="mission-badge">!</span>
             </button>
 
-            <!-- Settings, Region & Daily Mission Popover -->
+            <!-- Settings & Region Popover -->
             <div class="settings-popover arcade-panel hidden" id="menu-settings-pop">
               <div class="pop-row">
                 <button class="slate-slab-btn sm" id="btn-menu-cam" title="Toggle Camera">🎥 Spirit</button>
@@ -46,32 +45,8 @@
                 <label for="select-lang" id="label-lang">Region</label>
                 <select id="select-lang" class="lang-select"></select>
               </div>
-              <div class="mission-pill" id="mission-pill">
-                <button class="mission-toggle" id="btn-mission-toggle" type="button">
-                  <span class="mission-summary" id="mission-summary">🎯 Mission: Fall 500m...</span>
-                  <span class="mission-chevron" id="mission-chevron">▾</span>
-                </button>
-                <div class="mission-body hidden" id="mission-body">
-                  <div class="mission-desc" id="mission-desc">Fall 500m in a dive without taking a hit</div>
-                  <div class="mission-progress-row">
-                    <div class="mission-track">
-                      <div class="mission-fill" id="mission-fill"></div>
-                    </div>
-                    <span class="mission-count" id="mission-count">0/500</span>
-                  </div>
-                  <button class="gold-slab-btn sm mission-claim hidden" id="btn-claim-mission" type="button">
-                    🎁 Claim +75 Pears
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
-
-          <!-- Hanging Level Signpost (Opens Descent Map) -->
-          <button class="level-signpost" id="btn-open-levels" title="Open Descent Map">
-            <span class="sign-rope"></span>
-            <span class="sign-board" id="sign-level-num">1</span>
-          </button>
 
           <!-- Top-Right Stacked Stat/Currency Bars -->
           <div class="menu-top-right">
@@ -127,6 +102,7 @@
             </div>
 
             <div class="home-panel-scroll">
+              <div class="tasks-grid hidden" id="tasks-grid"></div>
               <div class="upgrades-grid" id="upgrades-grid"></div>
               <div class="skins-grid hidden" id="chars-grid"></div>
               <div class="skins-subtitle hidden" id="skins-char-banner">Skins for Ember Hood</div>
@@ -142,11 +118,16 @@
             </div>
           </div>
 
-          <!-- 4 Separate Home Menu Tabs -->
+          <!-- 5 Separate Home Menu Tabs -->
           <div class="home-tabs-bar">
             <button class="home-tab active" id="home-tab-dive" type="button">
               <span class="ht-icon">▶</span>
               <span class="ht-label" id="label-tab-dive">Dive</span>
+            </button>
+            <button class="home-tab" id="home-tab-tasks" type="button">
+              <span class="ht-icon">🎯</span>
+              <span class="ht-label" id="label-tab-tasks">Tasks</span>
+              <span class="badge-dot hidden" id="mission-badge">!</span>
             </button>
             <button class="home-tab" id="home-tab-upgrades" type="button">
               <span class="ht-icon">⚙️</span>
@@ -163,17 +144,21 @@
             </button>
           </div>
 
-          <!-- Quick Endless Dive Action Tray (Shown on Dive Tab) -->
-          <div class="dock-tray" id="dive-quick-tray">
-            <div class="dock-info">
-              <span class="dock-info-icon">∞</span>
-              <div class="dock-info-text">
-                <strong id="tray-endless-title">ENDLESS ABYSS</strong>
-                <span id="tray-endless-sub">Best 0m</span>
-              </div>
-            </div>
-            <button class="gold-slab-btn" id="btn-dock-action" type="button">
-              <span id="dock-action-label">DIVE ∞</span>
+          <!-- Normal Mode (Level Select) & Endless Mode Home Buttons (Shown on Dive Tab) -->
+          <div class="mode-buttons-tray" id="dive-quick-tray">
+            <button class="gold-slab-btn mode-btn" id="btn-mode-normal" type="button">
+              <span class="mode-btn-top">
+                <span class="mode-btn-icon">🗺️</span>
+                <span class="mode-btn-title" id="mode-normal-label">NORMAL MODE</span>
+              </span>
+              <span class="mode-btn-sub" id="mode-normal-sub">Levels 1–6</span>
+            </button>
+            <button class="cyan-slab-btn mode-btn" id="btn-mode-endless" type="button">
+              <span class="mode-btn-top">
+                <span class="mode-btn-icon">∞</span>
+                <span class="mode-btn-title" id="mode-endless-label">ENDLESS MODE</span>
+              </span>
+              <span class="mode-btn-sub" id="mode-endless-sub">Best 0m</span>
             </button>
           </div>
         </div>

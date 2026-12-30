@@ -109,9 +109,8 @@ let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
-type HomeTab = 'dive' | 'upgrades' | 'wisps' | 'skins';
+type HomeTab = 'dive' | 'tasks' | 'upgrades' | 'wisps' | 'skins';
 let activeHomeTab: HomeTab = 'dive';
-let missionExpanded = false;
 let settingsPopOpen = false;
 
 function populateLanguageSelect(currentLoc: LocaleCode): void {
@@ -129,11 +128,12 @@ function populateLanguageSelect(currentLoc: LocaleCode): void {
 function applyLocaleStrings(): void {
   $('label-lang').textContent = t('languageLabel');
   $('label-tab-dive').textContent = t('tabDive');
+  $('label-tab-tasks').textContent = t('tabTasks');
   $('label-tab-upgrades').textContent = t('tabUpgrades');
   $('label-tab-wisps').textContent = t('tabWisps');
   $('label-tab-skins').textContent = t('tabSkins');
-  $('tray-endless-title').textContent = t('endlessBtn');
-  $('dock-action-label').textContent = t('diveEndless');
+  $('mode-normal-label').textContent = t('normalModeBtn');
+  $('mode-endless-label').textContent = t('endlessBtn');
   $('supply-title').textContent = t('supplyDropTitle');
   $('supply-desc').textContent = t('supplyDropDesc');
   $('btn-reward-pearls').textContent = `🎬 ${t('supplyDropBtn')}`;
@@ -232,10 +232,10 @@ function refreshMenuUI(): void {
 
   const nextLvId = Math.min(HANDCRAFTED_LEVELS.length, save.unlockedLevel);
   const nextLv = HANDCRAFTED_LEVELS.find((l) => l.id === nextLvId) ?? HANDCRAFTED_LEVELS[0];
-  $('sign-level-num').textContent = `${nextLv.id}`;
   $('btn-play-campaign-label').textContent = t('tapToDive', { n: nextLv.id });
   $('btn-play-campaign-sub').textContent = `${levelTitleLoc(nextLv.id, nextLv.title)} • ${nextLv.depth}m`;
-  $('tray-endless-sub').textContent = t('endlessSub', { m: save.endlessBestDepth });
+  $('mode-normal-sub').textContent = t('normalModeSub', { total: HANDCRAFTED_LEVELS.length });
+  $('mode-endless-sub').textContent = t('endlessSub', { m: save.endlessBestDepth });
 
   const affordable = countAffordableUpgrades(save);
   const shopBadge = $('shop-badge');
@@ -262,6 +262,7 @@ function refreshMenuUI(): void {
 function setHomeTab(tab: HomeTab, animate = true): void {
   activeHomeTab = tab;
   $('home-tab-dive').classList.toggle('active', tab === 'dive');
+  $('home-tab-tasks').classList.toggle('active', tab === 'tasks');
   $('home-tab-upgrades').classList.toggle('active', tab === 'upgrades');
   $('home-tab-wisps').classList.toggle('active', tab === 'wisps');
   $('home-tab-skins').classList.toggle('active', tab === 'skins');
@@ -283,21 +284,7 @@ function refreshMissionUI(): void {
   const save = saveManager.get();
   const mission = DAILY_MISSIONS[save.missionIndex % DAILY_MISSIONS.length];
   const progress = Math.min(mission.target, save.missionProgress);
-  const pct = Math.round((progress / mission.target) * 100);
   const readyToClaim = progress >= mission.target && !save.missionClaimed;
-  const misText = MISSION_LOC_KEYS[mission.id] ? t(MISSION_LOC_KEYS[mission.id]) : mission.title;
-
-  $('mission-summary').textContent = readyToClaim
-    ? `🎁 ${t('missionClaim', { n: mission.reward })}`
-    : `🎯 ${misText} (${progress}/${mission.target})`;
-  $('mission-desc').textContent = misText;
-  $('mission-count').textContent = `${progress}/${mission.target}`;
-  $('mission-fill').style.width = `${pct}%`;
-  $('mission-pill').classList.toggle('ready', readyToClaim);
-
-  const claimBtn = $('btn-claim-mission');
-  claimBtn.textContent = `🎁 ${t('missionClaim', { n: mission.reward })}`;
-  claimBtn.classList.toggle('hidden', !readyToClaim);
   $('mission-badge').classList.toggle('hidden', !readyToClaim);
 }
 
@@ -842,14 +829,66 @@ function renderHomePanel(): void {
   const save = saveManager.get();
 
   const panelTitle = $('home-panel-title');
-  if (activeHomeTab === 'upgrades') panelTitle.textContent = `⚙️ ${t('tabUpgrades')}`;
+  if (activeHomeTab === 'tasks') panelTitle.textContent = `🎯 ${t('tabTasks')}`;
+  else if (activeHomeTab === 'upgrades') panelTitle.textContent = `⚙️ ${t('tabUpgrades')}`;
   else if (activeHomeTab === 'wisps') panelTitle.textContent = `👤 ${t('tabWisps')}`;
   else panelTitle.textContent = `✨ ${t('tabSkins')}`;
 
+  $('tasks-grid').classList.toggle('hidden', activeHomeTab !== 'tasks');
   $('upgrades-grid').classList.toggle('hidden', activeHomeTab !== 'upgrades');
   $('chars-grid').classList.toggle('hidden', activeHomeTab !== 'wisps');
   $('skins-char-banner').classList.toggle('hidden', activeHomeTab !== 'skins');
   $('skins-grid').classList.toggle('hidden', activeHomeTab !== 'skins');
+
+  // 0. Tasks Tab
+  const tasksGrid = $('tasks-grid');
+  tasksGrid.innerHTML = '';
+  const activeIdx = save.missionIndex % DAILY_MISSIONS.length;
+  for (let offset = 0; offset < DAILY_MISSIONS.length; offset++) {
+    const idx = (activeIdx + offset) % DAILY_MISSIONS.length;
+    const mission = DAILY_MISSIONS[idx];
+    const isActive = offset === 0;
+    const progress = isActive ? Math.min(mission.target, save.missionProgress) : 0;
+    const pct = Math.round((progress / mission.target) * 100);
+    const ready = isActive && progress >= mission.target && !save.missionClaimed;
+    const misText = MISSION_LOC_KEYS[mission.id] ? t(MISSION_LOC_KEYS[mission.id]) : mission.title;
+
+    const card = document.createElement('div');
+    card.className = `task-card${isActive ? ' active-task' : ' queued-task'}${ready ? ' ready-task' : ''}`;
+    card.innerHTML = `
+      <div class="task-head">
+        <span class="task-status-pill">${ready ? t('taskReady') : isActive ? t('taskActive') : t('taskQueued')}</span>
+        <span class="task-reward-pill">+${mission.reward} ${PEAR_SVG_SMALL}</span>
+      </div>
+      <div class="task-title">${misText}</div>
+      <div class="task-progress-row">
+        <div class="task-track">
+          <div class="task-fill" style="width:${pct}%"></div>
+        </div>
+        <span class="task-count">${progress}/${mission.target}</span>
+      </div>
+    `;
+
+    if (ready) {
+      const claimBtn = document.createElement('button');
+      claimBtn.type = 'button';
+      claimBtn.className = 'gold-slab-btn sm full';
+      claimBtn.textContent = `🎁 ${t('missionClaim', { n: mission.reward })}`;
+      claimBtn.onclick = async () => {
+        soundEngine.playRewardEarned();
+        save.pearls += mission.reward;
+        save.missionIndex = (save.missionIndex + 1) % DAILY_MISSIONS.length;
+        save.missionProgress = 0;
+        save.missionClaimed = false;
+        await saveManager.persist();
+        renderHomePanel();
+        refreshMenuUI();
+      };
+      card.appendChild(claimBtn);
+    }
+
+    tasksGrid.appendChild(card);
+  }
 
   // 1. Wisps Tab
   const charsGrid = $('chars-grid');
@@ -1013,11 +1052,6 @@ function wireButtons(): void {
   };
   $('btn-play-endless').onclick = startEndlessRun;
 
-  $('btn-open-levels').onclick = () => {
-    soundEngine.playClick();
-    renderLevelsModal();
-    openModalWithSlam(modalLevels);
-  };
   $('btn-close-levels').onclick = () => {
     soundEngine.playClick();
     modalLevels.classList.add('hidden');
@@ -1043,6 +1077,10 @@ function wireButtons(): void {
     soundEngine.playClick();
     setHomeTab('dive');
   };
+  $('home-tab-tasks').onclick = () => {
+    soundEngine.playClick();
+    setHomeTab(activeHomeTab === 'tasks' ? 'dive' : 'tasks');
+  };
   $('home-tab-upgrades').onclick = () => {
     soundEngine.playClick();
     setHomeTab(activeHomeTab === 'upgrades' ? 'dive' : 'upgrades');
@@ -1059,25 +1097,12 @@ function wireButtons(): void {
     soundEngine.playClick();
     setHomeTab('dive');
   };
-  $('btn-dock-action').onclick = startEndlessRun;
-  $('btn-mission-toggle').onclick = () => {
+  $('btn-mode-normal').onclick = () => {
     soundEngine.playClick();
-    missionExpanded = !missionExpanded;
-    $('mission-body').classList.toggle('hidden', !missionExpanded);
-    $('mission-chevron').textContent = missionExpanded ? '▴' : '▾';
+    renderLevelsModal();
+    openModalWithSlam(modalLevels);
   };
-  $('btn-claim-mission').onclick = async () => {
-    const save = saveManager.get();
-    const mission = DAILY_MISSIONS[save.missionIndex % DAILY_MISSIONS.length];
-    if (save.missionProgress < mission.target || save.missionClaimed) return;
-    soundEngine.playRewardEarned();
-    save.pearls += mission.reward;
-    save.missionIndex = (save.missionIndex + 1) % DAILY_MISSIONS.length;
-    save.missionProgress = 0;
-    save.missionClaimed = false;
-    await saveManager.persist();
-    refreshMenuUI();
-  };
+  $('btn-mode-endless').onclick = startEndlessRun;
   screenMenu.addEventListener('pointermove', (e: PointerEvent) => {
     const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
