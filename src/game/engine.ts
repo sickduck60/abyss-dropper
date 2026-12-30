@@ -359,15 +359,16 @@ export class AbyssEngine {
       side: THREE.BackSide,
     });
     this.ringDecorMat = new THREE.MeshBasicMaterial({
-      color: 0x3b485c,
+      color: 0x34d399,
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.68,
     });
     this.obstacleMat = new THREE.MeshStandardMaterial({
       color: PALETTE.obstacleBody,
       emissive: 0x0d1117,
-      roughness: 0.6,
-      metalness: 0.2,
+      emissiveIntensity: 0.55,
+      roughness: 0.45,
+      metalness: 0.25,
     });
     this.hazardMat = new THREE.MeshStandardMaterial({
       color: PALETTE.emberCrimson,
@@ -895,7 +896,7 @@ export class AbyssEngine {
     const theme: BiomeTheme = BIOME_THEMES[biomeId];
 
     this.scene.background = new THREE.Color(theme.skyColor);
-    this.scene.fog = new THREE.FogExp2(theme.fogColor, 0.0082);
+    this.scene.fog = new THREE.FogExp2(theme.fogColor, 0.0068);
 
     this.wallMat.map = getWallTexture(biomeId);
     this.wallMat.emissive.setHex(theme.wallEmissive);
@@ -906,6 +907,7 @@ export class AbyssEngine {
     this.obstacleMat.emissive.setHex(theme.obstacleEmissive);
     this.hazardMat.color.setHex(theme.hazardColor);
     this.hazardMat.emissive.setHex(theme.hazardColor);
+    this.safeRingMat.color.setHex(theme.safeRingColor);
 
     this.dirLight.color.setHex(theme.lightColor);
     this.diverLight.color.setHex(PALETTE.emberAmber);

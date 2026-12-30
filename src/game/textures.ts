@@ -25,42 +25,52 @@ export function getWallTexture(biomeId: BiomeId): THREE.CanvasTexture {
   ctx.fillStyle = `#${theme.wallBaseColor.toString(16).padStart(6, '0')}`;
   ctx.fillRect(0, 0, size, size);
 
-  const subtleLine = `#${theme.wallAccentColor.toString(16).padStart(6, '0')}`;
-  ctx.strokeStyle = subtleLine;
+  const accentHex = `#${theme.wallAccentColor.toString(16).padStart(6, '0')}`;
+  ctx.strokeStyle = accentHex;
 
   if (biomeId === 'cenote') {
-    ctx.globalAlpha = 0.2;
     for (let y = 0; y < size; y += 32) {
-      ctx.fillStyle = y % 64 === 0 ? '#222b38' : '#303b4c';
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = y % 64 === 0 ? '#114254' : '#1b5a70';
       ctx.fillRect(0, y, size, 30);
       const offset = (y / 32) % 2 === 0 ? 0 : 32;
+      ctx.globalAlpha = 0.48;
+      ctx.lineWidth = 2;
       for (let x = offset; x < size; x += 64) {
         ctx.strokeRect(x + 1, y + 1, 62, 28);
       }
     }
+    for (let i = 0; i < 16; i++) {
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = i % 2 === 0 ? '#34d399' : '#67e8f9';
+      ctx.beginPath();
+      ctx.arc((i * 53 + 17) % size, (i * 37 + 9) % size, 3 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (biomeId === 'biolume') {
-    ctx.globalAlpha = 0.18;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.48;
+    ctx.lineWidth = 2.5;
     for (let y = 0; y < size; y += 32) {
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(size, y);
       ctx.stroke();
     }
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 30; i++) {
       const cx = (i * 71 + 19) % size;
       const cy = (i * 43 + 11) % size;
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = '#7ce8ff';
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = i % 3 === 0 ? '#c084fc' : i % 2 === 0 ? '#22d3ee' : '#6ee7b7';
       ctx.beginPath();
-      ctx.arc(cx, cy, 2 + (i % 3), 0, Math.PI * 2);
+      ctx.arc(cx, cy, 2.5 + (i % 4), 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (biomeId === 'obsidian') {
-    ctx.globalAlpha = 0.28;
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
+    ctx.globalAlpha = 0.62;
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
       const x = (i * 47) % size;
+      ctx.strokeStyle = i % 2 === 0 ? '#fb923c' : '#fde047';
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo((x + 28) % size, size * 0.45);
@@ -68,9 +78,10 @@ export function getWallTexture(biomeId: BiomeId): THREE.CanvasTexture {
       ctx.stroke();
     }
   } else if (biomeId === 'cryo') {
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 2.5;
     for (let i = -size; i < size * 2; i += 48) {
+      ctx.strokeStyle = i % 96 === 0 ? '#7dd3fc' : '#e0f2fe';
       ctx.beginPath();
       ctx.moveTo(i, 0);
       ctx.lineTo(i + 64, size);
@@ -81,25 +92,35 @@ export function getWallTexture(biomeId: BiomeId): THREE.CanvasTexture {
       ctx.stroke();
     }
   } else if (biomeId === 'neon') {
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 2;
     for (let x = 0; x < size; x += 32) {
+      ctx.strokeStyle = x % 64 === 0 ? '#e879f9' : '#22d3ee';
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, size);
       ctx.stroke();
     }
     for (let y = 0; y < size; y += 32) {
+      ctx.strokeStyle = y % 64 === 0 ? '#22d3ee' : '#e879f9';
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(size, y);
       ctx.stroke();
     }
   } else {
-    ctx.globalAlpha = 0.22;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.52;
+    ctx.lineWidth = 2.5;
     for (let y = 0; y < size; y += 64) {
+      ctx.strokeStyle = y % 128 === 0 ? '#fbbf24' : '#c084fc';
       ctx.strokeRect(4, y + 4, size - 8, 56);
+    }
+    for (let i = 0; i < 20; i++) {
+      ctx.globalAlpha = 0.6;
+      ctx.fillStyle = i % 2 === 0 ? '#fde047' : '#f472b6';
+      ctx.beginPath();
+      ctx.arc((i * 61 + 11) % size, (i * 39 + 19) % size, 2.2, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
