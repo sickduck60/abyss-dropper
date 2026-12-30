@@ -32,6 +32,9 @@ const modalClear = $('modal-clear');
 const modalGameOver = $('modal-gameover');
 
 const hudToast = $('hud-toast');
+const hudCallout = $('hud-callout');
+const hudScoreEl = $('hud-score');
+const hudComboEl = $('hud-combo');
 const joystickRing = $('joystick-ring');
 const joystickKnob = $('joystick-knob');
 const brakeBtn = $('btn-brake');
@@ -41,6 +44,8 @@ let currentMode: 'level' | 'endless' = 'level';
 let currentLevelId = 1;
 let userPaused = false;
 let toastTimeout = 0;
+let scorePopAnim: Animation | null = null;
+let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
 
@@ -72,6 +77,8 @@ async function bootstrap(): Promise<void> {
   };
 
   engine.onHudUpdate = updateHudUI;
+  engine.onScorePop = triggerScorePop;
+  engine.onNearMissCallout = triggerNearMissCallout;
   engine.onToast = showToast;
   engine.onLevelClear = handleLevelClear;
   engine.onGameOver = handleGameOver;
@@ -197,13 +204,17 @@ function updateHudUI(hud: HudSnapshot): void {
   biomeEl.textContent = hud.mode === 'level' ? `LV ${hud.levelId} • ${hud.biomeName}` : `ENDLESS • ${hud.biomeName}`;
   biomeEl.style.color = hud.accentHex;
 
-  $('hud-score').textContent = `${hud.score}`;
-  const comboEl = $('hud-combo');
+  hudScoreEl.textContent = `${hud.score}`;
+  hudComboEl.classList.remove('heat-cool', 'heat-warm', 'heat-hot', 'heat-inferno');
   if (hud.combo > 1) {
-    comboEl.textContent = `x${hud.combo}`;
-    comboEl.classList.remove('hidden');
+    hudComboEl.textContent = `x${hud.combo}`;
+    hudComboEl.classList.remove('hidden');
+    if (hud.combo >= 8) hudComboEl.classList.add('heat-inferno');
+    else if (hud.combo >= 5) hudComboEl.classList.add('heat-hot');
+    else if (hud.combo >= 3) hudComboEl.classList.add('heat-warm');
+    else hudComboEl.classList.add('heat-cool');
   } else {
-    comboEl.classList.add('hidden');
+    hudComboEl.classList.add('hidden');
   }
 
   $('hud-pearls').textContent = `${hud.pearls}`;
@@ -224,6 +235,48 @@ function updateHudUI(hud: HudSnapshot): void {
 
   $('hud-brake-fill').style.width = `${Math.round(hud.brakeEnergy * 100)}%`;
   brakeBtn.classList.toggle('active', hud.isBraking);
+}
+
+function triggerScorePop(): void {
+  scorePopAnim?.cancel();
+  scorePopAnim = hudScoreEl.animate(
+    [
+      { transform: 'scale(1.3)', offset: 0 },
+      { transform: 'scale(1.3)', offset: 0.24 },
+      {
+        transform: 'scale(1)',
+        offset: 1,
+        easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    ],
+    { duration: 210, fill: 'none' }
+  );
+}
+
+function triggerNearMissCallout(label: string, color: string): void {
+  hudCallout.textContent = label;
+  hudCallout.style.color = color;
+  calloutAnim?.cancel();
+  calloutAnim = hudCallout.animate(
+    [
+      {
+        opacity: 1,
+        transform: 'translate(-50%, 8px) skewX(-8deg) scale(1.24, 1.04)',
+        offset: 0,
+      },
+      {
+        opacity: 1,
+        transform: 'translate(-50%, -10px) skewX(-8deg) scale(0.96, 1.11)',
+        offset: 0.3,
+      },
+      {
+        opacity: 0,
+        transform: 'translate(-50%, -34px) skewX(-8deg) scale(0.9, 1.14)',
+        offset: 1,
+      },
+    ],
+    { duration: 500, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+  );
 }
 
 function showToast(text: string, color = '#38bdf8', momentum = false): void {

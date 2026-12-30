@@ -399,6 +399,8 @@ button {
 }
 
 .hud-score {
+  display: inline-block;
+  transform-origin: left center;
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
   font-size: 28px;
@@ -411,17 +413,62 @@ button {
   text-shadow: 0 3px 0 #020617;
 }
 
+@keyframes combo-jitter-low {
+  0%, 100% { transform: skewX(-8deg) translate(0, 0); }
+  50% { transform: skewX(-8deg) translate(0.5px, -0.5px); }
+}
+
+@keyframes combo-jitter-mid {
+  0%, 100% { transform: skewX(-8deg) translate(-0.8px, 0.5px); }
+  33% { transform: skewX(-8deg) translate(0.9px, -0.8px); }
+  66% { transform: skewX(-8deg) translate(-0.4px, -0.6px); }
+}
+
+@keyframes combo-jitter-hot {
+  0%, 100% { transform: skewX(-8deg) translate(-1.6px, 0.9px) scale(1.06); }
+  25% { transform: skewX(-8deg) translate(1.6px, -1.2px) scale(1.08); }
+  50% { transform: skewX(-8deg) translate(-1.1px, -1.0px) scale(1.05); }
+  75% { transform: skewX(-8deg) translate(1.4px, 1.0px) scale(1.07); }
+}
+
+@keyframes combo-jitter-inferno {
+  0%, 100% { transform: skewX(-8deg) translate(-2.2px, 1.3px) scale(1.14); }
+  25% { transform: skewX(-8deg) translate(2.4px, -1.6px) scale(1.18); }
+  50% { transform: skewX(-8deg) translate(-1.8px, -1.5px) scale(1.12); }
+  75% { transform: skewX(-8deg) translate(2.0px, 1.4px) scale(1.16); }
+}
+
 .hud-combo {
   display: inline-block;
   font-family: var(--font-tech);
   font-variant-numeric: tabular-nums;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 700;
-  color: #facc15;
+  color: #ffffff;
   transform: skewX(-8deg);
   paint-order: stroke fill;
   -webkit-text-stroke: 2px #020617;
   text-shadow: 0 3px 0 #020617;
+}
+
+.hud-combo.heat-cool {
+  color: #ffffff;
+  animation: combo-jitter-low 0.16s steps(2, end) infinite;
+}
+
+.hud-combo.heat-warm {
+  color: #fde047;
+  animation: combo-jitter-mid 0.12s steps(2, end) infinite;
+}
+
+.hud-combo.heat-hot {
+  color: #fb923c;
+  animation: combo-jitter-hot 0.09s steps(2, end) infinite;
+}
+
+.hud-combo.heat-inferno {
+  color: #ef4444;
+  animation: combo-jitter-inferno 0.07s steps(2, end) infinite;
 }
 
 .hud-chips {
@@ -521,6 +568,25 @@ button {
 
 .toast-banner.momentum.show {
   transform: translateX(-50%) skewX(-8deg) scale(1.06);
+}
+
+.near-miss-callout {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, 0) skewX(-8deg);
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #fde047;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px #020617;
+  text-shadow: 0 4px 0 #020617;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 .joystick-ring {

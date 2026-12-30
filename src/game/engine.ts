@@ -164,10 +164,15 @@ export class AbyssEngine {
   private hitsTaken = 0;
   private reviveUsed = false;
 
-  // Splash & screen shake
+  // Splash, hitstop & directional screen shake
   private splashTimer = 0;
+  private hitstopTimer = 0;
+  private crashDelayTimer = 0;
+  private pendingGameOver: GameOverResult | null = null;
   private shakeTimer = 0;
   private shakeIntensity = 0;
+  private shakeDirX = 0;
+  private shakeDirZ = 1;
 
   // Endless mode state
   private nextEndlessY = -55;
@@ -204,6 +209,8 @@ export class AbyssEngine {
 
   // Callbacks
   public onHudUpdate?: (hud: HudSnapshot) => void;
+  public onScorePop?: () => void;
+  public onNearMissCallout?: (label: string, color: string) => void;
   public onLevelClear?: (res: LevelClearResult) => void;
   public onGameOver?: (res: GameOverResult) => void;
   public onToast?: (text: string, color?: string, momentum?: boolean) => void;
@@ -522,6 +529,8 @@ export class AbyssEngine {
 
   public returnToMenuShowcase(): void {
     this.clearWorldObjects();
+    this.pendingGameOver = null;
+    this.hitstopTimer = 0;
     this.mode = 'menu';
     this.phase = 'idle';
     this.activeLevel = null;
@@ -536,6 +545,8 @@ export class AbyssEngine {
   public startLevel(levelId: number): void {
     const level = HANDCRAFTED_LEVELS.find((l) => l.id === levelId) ?? HANDCRAFTED_LEVELS[0];
     this.clearWorldObjects();
+    this.pendingGameOver = null;
+    this.hitstopTimer = 0;
 
     this.mode = 'level';
     this.phase = 'playing';
@@ -579,6 +590,8 @@ export class AbyssEngine {
 
   public startEndless(): void {
     this.clearWorldObjects();
+    this.pendingGameOver = null;
+    this.hitstopTimer = 0;
 
     this.mode = 'endless';
     this.phase = 'playing';
@@ -1088,8 +1101,13 @@ export class AbyssEngine {
     this.lastTime = now;
 
     if (!this.paused) {
-      this.elapsedTotal += dt;
-      this.update(dt);
+      if (this.hitstopTimer > 0) {
+        this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
+        this.updateCamera(dt, false);
+      } else {
+        this.elapsedTotal += dt;
+        this.update(dt);
+      }
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -1115,6 +1133,14 @@ export class AbyssEngine {
     }
 
     if (this.phase !== 'playing') {
+      if (this.pendingGameOver) {
+        this.crashDelayTimer -= dt;
+        if (this.crashDelayTimer <= 0) {
+          const res = this.pendingGameOver;
+          this.pendingGameOver = null;
+          this.onGameOver?.(res);
+        }
+      }
       // Gentle post-crash camera settle
       this.updateCamera(dt, false);
       return;
@@ -1295,16 +1321,21 @@ export class AbyssEngine {
 
         if (hitInfo.hit) {
           obs.passed = true;
-          this.handleObstacleHit(`Hit ${bp.kind.toUpperCase()} obstacle`);
+          const dirX = obs.currX !== 0 || obs.currZ !== 0 ? this.playerX - obs.currX : this.playerX;
+          const dirZ = obs.currX !== 0 || obs.currZ !== 0 ? this.playerZ - obs.currZ : this.playerZ;
+          this.handleObstacleHit(`Hit ${bp.kind.toUpperCase()} obstacle`, dirX, dirZ);
           if (this.phase !== 'playing') return;
         } else if (!obs.nearMissChecked && hitInfo.clearance < 0.78) {
           obs.nearMissChecked = true;
-          this.triggerNearMiss();
+          this.triggerNearMiss(hitInfo.clearance);
         }
       } else if (this.playerY < botY) {
         obs.passed = true;
         if (obs.isCheckpoint) {
           this.handleCheckpoint();
+        } else {
+          this.score += 25 * this.combo;
+          this.onScorePop?.();
         }
       }
     }
@@ -1380,29 +1411,43 @@ export class AbyssEngine {
       this.shields += 1;
     }
     this.brakeEnergy = 1;
+    this.hitstopTimer = 0.045;
+    this.shakeTimer = 0.22;
+    this.shakeIntensity = 0.65;
+    this.shakeDirX = 0;
+    this.shakeDirZ = 1;
     this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x38bdf8, 22);
+    this.onScorePop?.();
     this.onToast?.('DEPTH CHECKPOINT! +250 & +6 PEARLS', '#38bdf8');
   }
 
-  private triggerNearMiss(): void {
+  private triggerNearMiss(clearance: number): void {
     this.nearMisses += 1;
-    this.combo = Math.min(5, this.combo + 1);
-    this.comboTimer = 3.2;
+    this.combo = Math.min(10, this.combo + 1);
+    this.comboTimer = 3.5;
     const bonus = 50 * this.combo;
     this.score += bonus;
     soundEngine.playNearMiss();
-    this.onToast?.(`CLOSE! +${bonus} (${this.combo}x)`, '#facc15', true);
+    this.onScorePop?.();
+    const word = clearance < 0.36 ? 'CLOSE!' : 'WHOOSH!';
+    const color = this.combo >= 8 ? '#f87171' : this.combo >= 5 ? '#fb923c' : '#fde047';
+    this.onNearMissCallout?.(`${word} +${bonus}`, color);
   }
 
-  private handleObstacleHit(reason: string): void {
+  private handleObstacleHit(reason: string, dirX = 0, dirZ = 1): void {
     if (this.invulnTimer > 0) return;
     this.hitsTaken += 1;
+
+    const dirLen = Math.hypot(dirX, dirZ) || 1;
+    this.shakeDirX = dirX / dirLen;
+    this.shakeDirZ = dirZ / dirLen;
+    this.hitstopTimer = 0.05;
 
     if (this.shields > 0) {
       this.shields -= 1;
       this.invulnTimer = 1.65;
-      this.shakeTimer = 0.3;
-      this.shakeIntensity = 0.55;
+      this.shakeTimer = 0.28;
+      this.shakeIntensity = 0.72;
       soundEngine.playShieldBreak();
       this.spawnBurst(this.playerX, this.playerY, this.playerZ, 0x22d3ee, 28);
       this.onToast?.('WARD PROTECTED CORE!', '#22d3ee');
@@ -1411,8 +1456,8 @@ export class AbyssEngine {
 
     // Crash!
     this.phase = 'crashed';
-    this.shakeTimer = 0.45;
-    this.shakeIntensity = 0.9;
+    this.shakeTimer = 0.42;
+    this.shakeIntensity = 1.05;
     this.diverGroup.visible = false;
     this.reticleMesh.visible = false;
     soundEngine.playCrash();
@@ -1424,7 +1469,8 @@ export class AbyssEngine {
       : Math.max(0, Math.round(-this.playerY));
 
     this.emitHud(false);
-    this.onGameOver?.({
+    this.crashDelayTimer = 0.24;
+    this.pendingGameOver = {
       mode: this.mode,
       levelId: this.activeLevel?.id ?? 0,
       title: this.activeLevel?.title ?? 'Endless Abyss',
@@ -1435,7 +1481,7 @@ export class AbyssEngine {
       nearMisses: this.nearMisses,
       canRevive: !this.reviveUsed,
       reason,
-    });
+    };
   }
 
   private checkWaterLanding(level: LevelDefinition): void {
@@ -1530,6 +1576,7 @@ export class AbyssEngine {
         this.pearls += 1;
         this.score += 35 * this.combo;
         soundEngine.playPearl(this.combo);
+        this.onScorePop?.();
         this.spawnBurst(p.mesh.position.x, p.mesh.position.y, p.mesh.position.z, 0xfef08a, 10, 0.7);
       }
     }
@@ -1657,8 +1704,9 @@ export class AbyssEngine {
     let shakeZ = 0;
     if (this.shakeTimer > 0) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
-      shakeX = (Math.random() - 0.5) * this.shakeIntensity;
-      shakeZ = (Math.random() - 0.5) * this.shakeIntensity;
+      const wave = Math.sin(this.shakeTimer * 85) * this.shakeIntensity;
+      shakeX = this.shakeDirX * wave + (Math.random() - 0.5) * this.shakeIntensity * 0.35;
+      shakeZ = this.shakeDirZ * wave + (Math.random() - 0.5) * this.shakeIntensity * 0.35;
     }
 
     if (this.cameraMode === 'firstPerson') {
