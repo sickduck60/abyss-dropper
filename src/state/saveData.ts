@@ -67,8 +67,85 @@ export function getUpgradeCost(spec: UpgradeSpec, level: number): number {
   return spec.baseCost + level * spec.costStep;
 }
 
+export type CharacterId = 'hood' | 'lumi' | 'cosmi' | 'spark' | 'jelly' | 'spore';
+
+export interface CharacterSpec {
+  id: CharacterId;
+  name: string;
+  tag: string;
+  desc: string;
+  icon: string;
+  cost: number;
+  defaultSkinId: string;
+  accentCss: string;
+}
+
+export const CHARACTER_SPECS: CharacterSpec[] = [
+  {
+    id: 'hood',
+    name: 'Ember Hood',
+    tag: 'Starter',
+    desc: 'Chibi hooded spirit hugging a fragile core',
+    icon: '🕯️',
+    cost: 0,
+    defaultSkinId: 'ember',
+    accentCss: '#FF9F1C',
+  },
+  {
+    id: 'lumi',
+    name: 'Lumi',
+    tag: '01 • Biolume',
+    desc: 'Glowing angler-lantern wisp with wispy tail',
+    icon: '🏮',
+    cost: 80,
+    defaultSkinId: 'lumi-teal',
+    accentCss: '#7CE8FF',
+  },
+  {
+    id: 'cosmi',
+    name: 'Cosmi',
+    tag: '02 • Celestial',
+    desc: 'Cosmic star wisp crowned with a floating halo',
+    icon: '🪐',
+    cost: 120,
+    defaultSkinId: 'cosmi-orbit',
+    accentCss: '#FFD166',
+  },
+  {
+    id: 'spark',
+    name: 'Spark',
+    tag: '05 • Winged Core',
+    desc: 'Radiant golden core with twin flapping wings',
+    icon: '🪽',
+    cost: 180,
+    defaultSkinId: 'spark-sunfire',
+    accentCss: '#FF9F1C',
+  },
+  {
+    id: 'jelly',
+    name: 'Jelly',
+    tag: '06 • Medusa',
+    desc: 'Translucent abyssal jelly with trailing tendrils',
+    icon: '🪼',
+    cost: 220,
+    defaultSkinId: 'jelly-rose',
+    accentCss: '#F472B6',
+  },
+  {
+    id: 'spore',
+    name: 'Spore',
+    tag: '09 • Shroom',
+    desc: 'Spotted bioluminescent cap & stubby spirit',
+    icon: '🍄',
+    cost: 260,
+    defaultSkinId: 'spore-biolume',
+    accentCss: '#2DD4BF',
+  },
+];
+
 export interface SpiritSkinSpec {
   id: string;
+  characterId: CharacterId;
   name: string;
   rarity: 'Starter' | 'Rare' | 'Epic' | 'Mythic';
   statNote: string;
@@ -81,8 +158,10 @@ export interface SpiritSkinSpec {
 }
 
 export const SPIRIT_SKINS: SpiritSkinSpec[] = [
+  // Ember Hood Skins
   {
     id: 'ember',
+    characterId: 'hood',
     name: 'Charcoal Ember',
     rarity: 'Starter',
     statNote: 'Balanced • Amber Core',
@@ -95,6 +174,7 @@ export const SPIRIT_SKINS: SpiritSkinSpec[] = [
   },
   {
     id: 'frost',
+    characterId: 'hood',
     name: 'Spectral Frost',
     rarity: 'Rare',
     statNote: 'Crisp • Cyan Wake',
@@ -107,6 +187,7 @@ export const SPIRIT_SKINS: SpiritSkinSpec[] = [
   },
   {
     id: 'gilded',
+    characterId: 'hood',
     name: 'Gilded Wisp',
     rarity: 'Epic',
     statNote: 'Radiant • Gold Trail',
@@ -119,6 +200,7 @@ export const SPIRIT_SKINS: SpiritSkinSpec[] = [
   },
   {
     id: 'crimson',
+    characterId: 'hood',
     name: 'Void Crimson',
     rarity: 'Mythic',
     statNote: 'Fierce • Crimson Spark',
@@ -129,7 +211,209 @@ export const SPIRIT_SKINS: SpiritSkinSpec[] = [
     coreHex: 0xff3b5c,
     accentCss: '#FF3B5C',
   },
+  // Lumi Skins
+  {
+    id: 'lumi-teal',
+    characterId: 'lumi',
+    name: 'Abyssal Teal',
+    rarity: 'Starter',
+    statNote: 'Cyan Biolume • Lantern Glow',
+    cost: 0,
+    cloakHex: 0x2dd4bf,
+    trimHex: 0x7ce8ff,
+    eyeHex: 0xfff3b0,
+    coreHex: 0x7ce8ff,
+    accentCss: '#7CE8FF',
+  },
+  {
+    id: 'lumi-rose',
+    characterId: 'lumi',
+    name: 'Rose Lantern',
+    rarity: 'Rare',
+    statNote: 'Coral Wisp • Gold Bulb',
+    cost: 60,
+    cloakHex: 0xfb7185,
+    trimHex: 0xffd166,
+    eyeHex: 0xfff3b0,
+    coreHex: 0xffd166,
+    accentCss: '#FB7185',
+  },
+  {
+    id: 'lumi-gold',
+    characterId: 'lumi',
+    name: 'Sunlit Angler',
+    rarity: 'Epic',
+    statNote: 'Warm Gold • Flame Core',
+    cost: 120,
+    cloakHex: 0xffd166,
+    trimHex: 0xfff3b0,
+    eyeHex: 0x7ce8ff,
+    coreHex: 0xff9f1c,
+    accentCss: '#FFD166',
+  },
+  // Cosmi Skins
+  {
+    id: 'cosmi-orbit',
+    characterId: 'cosmi',
+    name: 'Midnight Orbit',
+    rarity: 'Starter',
+    statNote: 'Starlight • Gold Halo',
+    cost: 0,
+    cloakHex: 0x241d4f,
+    trimHex: 0xffd166,
+    eyeHex: 0xffd166,
+    coreHex: 0xffd166,
+    accentCss: '#FFD166',
+  },
+  {
+    id: 'cosmi-nebula',
+    characterId: 'cosmi',
+    name: 'Nebula Rose',
+    rarity: 'Rare',
+    statNote: 'Violet Drift • Pink Ring',
+    cost: 70,
+    cloakHex: 0x4c1d95,
+    trimHex: 0xf472b6,
+    eyeHex: 0x7ce8ff,
+    coreHex: 0xf472b6,
+    accentCss: '#F472B6',
+  },
+  {
+    id: 'cosmi-eclipse',
+    characterId: 'cosmi',
+    name: 'Solar Eclipse',
+    rarity: 'Epic',
+    statNote: 'Obsidian • Amber Corona',
+    cost: 140,
+    cloakHex: 0x161b26,
+    trimHex: 0xff9f1c,
+    eyeHex: 0xfff3b0,
+    coreHex: 0xff9f1c,
+    accentCss: '#FF9F1C',
+  },
+  // Spark Skins
+  {
+    id: 'spark-sunfire',
+    characterId: 'spark',
+    name: 'Sunfire Brass',
+    rarity: 'Starter',
+    statNote: 'Golden Wings • Amber Core',
+    cost: 0,
+    cloakHex: 0xff9f1c,
+    trimHex: 0xffd166,
+    eyeHex: 0xfff3b0,
+    coreHex: 0xfff3b0,
+    accentCss: '#FF9F1C',
+  },
+  {
+    id: 'spark-seraph',
+    characterId: 'spark',
+    name: 'Frost Seraph',
+    rarity: 'Rare',
+    statNote: 'Azure Wings • Ice Core',
+    cost: 80,
+    cloakHex: 0x38bdf8,
+    trimHex: 0x7ce8ff,
+    eyeHex: 0xf4f6f8,
+    coreHex: 0x7ce8ff,
+    accentCss: '#7CE8FF',
+  },
+  {
+    id: 'spark-crimson',
+    characterId: 'spark',
+    name: 'Crimson Relic',
+    rarity: 'Mythic',
+    statNote: 'Scarlet Wings • Ember Halo',
+    cost: 160,
+    cloakHex: 0xff3b5c,
+    trimHex: 0xffd166,
+    eyeHex: 0xfff3b0,
+    coreHex: 0xff3b5c,
+    accentCss: '#FF3B5C',
+  },
+  // Jelly Skins
+  {
+    id: 'jelly-rose',
+    characterId: 'jelly',
+    name: 'Sakura Medusa',
+    rarity: 'Starter',
+    statNote: 'Translucent Pink • Cyan Eyes',
+    cost: 0,
+    cloakHex: 0xf472b6,
+    trimHex: 0xfbcfe8,
+    eyeHex: 0x7ce8ff,
+    coreHex: 0xf472b6,
+    accentCss: '#F472B6',
+  },
+  {
+    id: 'jelly-moon',
+    characterId: 'jelly',
+    name: 'Moonlight Veil',
+    rarity: 'Rare',
+    statNote: 'Ice Lavender • Gold Pulse',
+    cost: 80,
+    cloakHex: 0x7ce8ff,
+    trimHex: 0xa5b4fc,
+    eyeHex: 0xfff3b0,
+    coreHex: 0x7ce8ff,
+    accentCss: '#7CE8FF',
+  },
+  {
+    id: 'jelly-amber',
+    characterId: 'jelly',
+    name: 'Solar Jelly',
+    rarity: 'Epic',
+    statNote: 'Glowing Amber • Flame Tendrils',
+    cost: 150,
+    cloakHex: 0xff9f1c,
+    trimHex: 0xffd166,
+    eyeHex: 0xfff3b0,
+    coreHex: 0xffd166,
+    accentCss: '#FFD166',
+  },
+  // Spore Skins
+  {
+    id: 'spore-biolume',
+    characterId: 'spore',
+    name: 'Biolume Cap',
+    rarity: 'Starter',
+    statNote: 'Teal Cap • Cyan Spots',
+    cost: 0,
+    cloakHex: 0x0d9488,
+    trimHex: 0x7ce8ff,
+    eyeHex: 0xfff3b0,
+    coreHex: 0x2dd4bf,
+    accentCss: '#2DD4BF',
+  },
+  {
+    id: 'spore-crimson',
+    characterId: 'spore',
+    name: 'Toadstool Glow',
+    rarity: 'Rare',
+    statNote: 'Crimson Cap • Cream Spots',
+    cost: 80,
+    cloakHex: 0xff3b5c,
+    trimHex: 0xfff3b0,
+    eyeHex: 0xffd166,
+    coreHex: 0xff9f1c,
+    accentCss: '#FF3B5C',
+  },
+  {
+    id: 'spore-void',
+    characterId: 'spore',
+    name: 'Twilight Morel',
+    rarity: 'Mythic',
+    statNote: 'Indigo Cap • Gold Spores',
+    cost: 160,
+    cloakHex: 0x4338ca,
+    trimHex: 0xffd166,
+    eyeHex: 0x7ce8ff,
+    coreHex: 0xffd166,
+    accentCss: '#818CF8',
+  },
 ];
+
+export const DEFAULT_SKIN_IDS = CHARACTER_SPECS.map((c) => c.defaultSkinId);
 
 export interface DailyMissionSpec {
   id: string;
@@ -190,14 +474,28 @@ export interface PlayerSaveData {
   levelBestScores: Record<string, number>;
   levelStars: Record<string, number>;
   upgrades: UpgradeLevels;
+  unlockedCharacters: CharacterId[];
+  equippedCharacter: CharacterId;
   unlockedSkins: string[];
   equippedSkin: string;
+  equippedSkinByChar: Record<string, string>;
   missionIndex: number;
   missionProgress: number;
   missionClaimed: boolean;
   cameraMode: CameraMode;
   mutedByUser: boolean;
 }
+
+const DEFAULT_SKIN_BY_CHAR: Record<string, string> = {
+  hood: 'ember',
+  lumi: 'lumi-teal',
+  cosmi: 'cosmi-orbit',
+  spark: 'spark-sunfire',
+  jelly: 'jelly-rose',
+  spore: 'spore-biolume',
+};
+
+const VALID_CHAR_IDS: CharacterId[] = ['hood', 'lumi', 'cosmi', 'spark', 'jelly', 'spore'];
 
 const DEFAULT_SAVE: PlayerSaveData = {
   highScore: 0,
@@ -213,8 +511,11 @@ const DEFAULT_SAVE: PlayerSaveData = {
     magnet: 0,
     airBrake: 0,
   },
-  unlockedSkins: ['ember'],
+  unlockedCharacters: ['hood'],
+  equippedCharacter: 'hood',
+  unlockedSkins: [...DEFAULT_SKIN_IDS],
   equippedSkin: 'ember',
+  equippedSkinByChar: { ...DEFAULT_SKIN_BY_CHAR },
   missionIndex: 0,
   missionProgress: 0,
   missionClaimed: false,
@@ -234,14 +535,43 @@ class SaveManager {
 
     try {
       const parsed = JSON.parse(raw) as Partial<PlayerSaveData>;
+      const unlockedCharacters: CharacterId[] = Array.isArray(parsed.unlockedCharacters)
+        ? parsed.unlockedCharacters.filter((c): c is CharacterId =>
+            VALID_CHAR_IDS.includes(c as CharacterId)
+          )
+        : ['hood'];
+      if (!unlockedCharacters.includes('hood')) unlockedCharacters.unshift('hood');
+
+      const equippedCharacter: CharacterId =
+        typeof parsed.equippedCharacter === 'string' &&
+        unlockedCharacters.includes(parsed.equippedCharacter as CharacterId)
+          ? (parsed.equippedCharacter as CharacterId)
+          : 'hood';
+
       const unlockedSkins = Array.isArray(parsed.unlockedSkins)
         ? parsed.unlockedSkins.filter((s): s is string => typeof s === 'string')
-        : ['ember'];
-      if (!unlockedSkins.includes('ember')) unlockedSkins.unshift('ember');
-      const equippedSkin =
-        typeof parsed.equippedSkin === 'string' && unlockedSkins.includes(parsed.equippedSkin)
-          ? parsed.equippedSkin
-          : 'ember';
+        : [...DEFAULT_SKIN_IDS];
+      for (const defId of DEFAULT_SKIN_IDS) {
+        if (!unlockedSkins.includes(defId)) unlockedSkins.push(defId);
+      }
+
+      const equippedSkinByChar: Record<string, string> = { ...DEFAULT_SKIN_BY_CHAR };
+      if (parsed.equippedSkinByChar && typeof parsed.equippedSkinByChar === 'object') {
+        for (const [k, v] of Object.entries(parsed.equippedSkinByChar)) {
+          if (typeof v === 'string' && unlockedSkins.includes(v)) {
+            equippedSkinByChar[k] = v;
+          }
+        }
+      }
+      if (
+        typeof parsed.equippedSkin === 'string' &&
+        unlockedSkins.includes(parsed.equippedSkin) &&
+        !parsed.equippedSkinByChar
+      ) {
+        equippedSkinByChar.hood = parsed.equippedSkin;
+      }
+
+      const equippedSkin = equippedSkinByChar[equippedCharacter] ?? DEFAULT_SKIN_BY_CHAR[equippedCharacter];
 
       this.data = {
         highScore: clampNum(parsed.highScore, 0),
@@ -251,8 +581,11 @@ class SaveManager {
         unlockedLevel: Math.max(1, Math.min(6, Math.floor(clampNum(parsed.unlockedLevel, 1)))),
         levelBestScores: sanitizeRecord(parsed.levelBestScores),
         levelStars: sanitizeRecord(parsed.levelStars),
+        unlockedCharacters,
+        equippedCharacter,
         unlockedSkins,
         equippedSkin,
+        equippedSkinByChar,
         missionIndex: clampNum(parsed.missionIndex, 0) % DAILY_MISSIONS.length,
         missionProgress: clampNum(parsed.missionProgress, 0),
         missionClaimed: Boolean(parsed.missionClaimed),

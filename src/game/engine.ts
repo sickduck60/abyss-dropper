@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { soundEngine } from '../audio/soundEngine';
-import { CameraMode, saveManager, SPIRIT_SKINS } from '../state/saveData';
+import { CameraMode, CharacterId, saveManager, SPIRIT_SKINS } from '../state/saveData';
 import {
   HANDCRAFTED_LEVELS,
   LevelDefinition,
@@ -136,9 +136,11 @@ export class AbyssEngine {
   private particleGroup = new THREE.Group();
   private speedLinesGroup = new THREE.Group();
 
-  // Hooded spirit & fragile core
+  // Character models & shared skin materials
   private diverGroup = new THREE.Group();
+  private charGroups!: Record<CharacterId, THREE.Group>;
   private cloakMat!: THREE.MeshStandardMaterial;
+  private wispTranslucentMat!: THREE.MeshStandardMaterial;
   private cloakTrimMat!: THREE.MeshBasicMaterial;
   private eyeMat!: THREE.MeshBasicMaterial;
   private activeSkinBaseCore: number = PALETTE.emberAmber;
@@ -150,6 +152,15 @@ export class AbyssEngine {
   private rightEyeGroup = new THREE.Group();
   private footLeft!: THREE.Mesh;
   private footRight!: THREE.Mesh;
+  private lumiLantern!: THREE.Mesh;
+  private lumiTail!: THREE.Mesh;
+  private cosmiHalo!: THREE.Mesh;
+  private cosmiTail!: THREE.Mesh;
+  private sparkWingL!: THREE.Mesh;
+  private sparkWingR!: THREE.Mesh;
+  private sparkHalo!: THREE.Mesh;
+  private jellyTentacles: THREE.Mesh[] = [];
+  private sporeCap!: THREE.Group;
   private blinkTimer = 2.6;
   private coreGroup = new THREE.Group();
   private coreCrystal!: THREE.Mesh;
@@ -414,35 +425,92 @@ export class AbyssEngine {
       metalness: 0.1,
       side: THREE.DoubleSide,
     });
+    this.wispTranslucentMat = new THREE.MeshStandardMaterial({
+      color: 0x2dd4bf,
+      emissive: 0x0e7490,
+      emissiveIntensity: 0.55,
+      roughness: 0.28,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+    });
     this.cloakTrimMat = new THREE.MeshBasicMaterial({
       color: PALETTE.emberAmber,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
     });
+    this.eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
 
-    // Cozy oversized bell cloak (softer, rounder chibi silhouette)
+    const catchGeo = new THREE.SphereGeometry(0.032, 6, 6);
+    const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const cheekGeo = new THREE.SphereGeometry(0.065, 8, 8);
+    const cheekMat = new THREE.MeshBasicMaterial({
+      color: 0xfb7185,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const eyeGeo = new THREE.SphereGeometry(0.095, 10, 10);
+
+    const makeWispFace = (parent: THREE.Group, yOff: number, zOff: number): void => {
+      const eL = new THREE.Mesh(eyeGeo, this.eyeMat);
+      eL.scale.set(0.95, 1.32, 0.68);
+      eL.position.set(-0.18, yOff, zOff);
+      const cL = new THREE.Mesh(catchGeo, catchMat);
+      cL.position.set(-0.155, yOff + 0.04, zOff - 0.055);
+
+      const eR = new THREE.Mesh(eyeGeo, this.eyeMat);
+      eR.scale.set(0.95, 1.32, 0.68);
+      eR.position.set(0.18, yOff, zOff);
+      const cR = new THREE.Mesh(catchGeo, catchMat);
+      cR.position.set(0.205, yOff + 0.04, zOff - 0.055);
+
+      const chL = new THREE.Mesh(cheekGeo, cheekMat);
+      chL.scale.set(1.2, 0.72, 0.5);
+      chL.position.set(-0.27, yOff - 0.13, zOff + 0.04);
+      const chR = new THREE.Mesh(cheekGeo, cheekMat);
+      chR.scale.set(1.2, 0.72, 0.5);
+      chR.position.set(0.27, yOff - 0.13, zOff + 0.04);
+
+      parent.add(eL, cL, eR, cR, chL, chR);
+    };
+
+    const hoodChar = new THREE.Group();
+    const lumiChar = new THREE.Group();
+    const cosmiChar = new THREE.Group();
+    const sparkChar = new THREE.Group();
+    const jellyChar = new THREE.Group();
+    const sporeChar = new THREE.Group();
+
+    this.charGroups = {
+      hood: hoodChar,
+      lumi: lumiChar,
+      cosmi: cosmiChar,
+      spark: sparkChar,
+      jelly: jellyChar,
+      spore: sporeChar,
+    };
+
+    // === 1. EMBER HOOD (Chibi Hooded Spirit) ===
     const cloakGeo = new THREE.CylinderGeometry(0.38, 1.02, 1.12, 18, 4, true);
     this.cloakMesh = new THREE.Mesh(cloakGeo, this.cloakMat);
     this.cloakMesh.position.y = -0.18;
-    this.diverGroup.add(this.cloakMesh);
+    hoodChar.add(this.cloakMesh);
 
-    // Luminous ember-amber hem around the oversized cloak
     const hemGeo = new THREE.TorusGeometry(1.0, 0.045, 8, 30);
     this.cloakHem = new THREE.Mesh(hemGeo, this.cloakTrimMat);
     this.cloakHem.rotation.x = Math.PI / 2;
     this.cloakHem.position.y = -0.72;
-    this.diverGroup.add(this.cloakHem);
+    hoodChar.add(this.cloakHem);
 
-    // Puffy cozy neck scarf wrap
     const collar = new THREE.Mesh(
       new THREE.TorusGeometry(0.41, 0.11, 10, 22),
       this.cloakMat
     );
     collar.rotation.x = Math.PI / 2;
     collar.position.set(0, 0.24, -0.02);
-    this.diverGroup.add(collar);
+    hoodChar.add(collar);
 
-    // Plump chibi hooded head, rounded little ear tufts & floppy hood tip
     const hoodGroup = new THREE.Group();
     hoodGroup.position.set(0, 0.52, -0.02);
 
@@ -453,7 +521,6 @@ export class AbyssEngine {
     hoodDome.scale.set(1.08, 0.96, 1.04);
     hoodGroup.add(hoodDome);
 
-    // Cute rounded little ear tufts peeking on top-sides of the hood
     const earGeo = new THREE.SphereGeometry(0.145, 10, 10);
     const earL = new THREE.Mesh(earGeo, this.cloakMat);
     earL.scale.set(0.9, 1.25, 0.8);
@@ -465,7 +532,6 @@ export class AbyssEngine {
     earR.rotation.z = -0.42;
     hoodGroup.add(earL, earR);
 
-    // Soft floppy hood tail + tiny glowing pom-pom tip
     const hoodTip = new THREE.Mesh(
       new THREE.ConeGeometry(0.26, 0.54, 12),
       this.cloakMat
@@ -481,18 +547,12 @@ export class AbyssEngine {
     pomTip.position.set(0, 0.47, 0.5);
     hoodGroup.add(pomTip);
 
-    // Dark face cavity + big expressive spectral cyan eyes + catchlights + blush
     const faceShadow = new THREE.Mesh(
       new THREE.SphereGeometry(0.37, 14, 12),
       new THREE.MeshBasicMaterial({ color: 0x05070b })
     );
     faceShadow.position.set(0, -0.06, -0.16);
     hoodGroup.add(faceShadow);
-
-    const eyeGeo = new THREE.SphereGeometry(0.095, 10, 10);
-    this.eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.spectralCyan });
-    const catchGeo = new THREE.SphereGeometry(0.032, 6, 6);
-    const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
     this.leftEyeGroup.position.set(-0.16, -0.06, -0.48);
     const leftEyeMesh = new THREE.Mesh(eyeGeo, this.eyeMat);
@@ -510,13 +570,6 @@ export class AbyssEngine {
 
     hoodGroup.add(this.leftEyeGroup, this.rightEyeGroup);
 
-    // Soft rosy-amber blush cheeks under the eyes
-    const cheekGeo = new THREE.SphereGeometry(0.065, 8, 8);
-    const cheekMat = new THREE.MeshBasicMaterial({
-      color: 0xfb7185,
-      transparent: true,
-      opacity: 0.72,
-    });
     const cheekL = new THREE.Mesh(cheekGeo, cheekMat);
     cheekL.scale.set(1.2, 0.72, 0.5);
     cheekL.position.set(-0.24, -0.18, -0.43);
@@ -525,9 +578,8 @@ export class AbyssEngine {
     cheekR.position.set(0.24, -0.18, -0.43);
     hoodGroup.add(cheekL, cheekR);
 
-    this.diverGroup.add(hoodGroup);
+    hoodChar.add(hoodGroup);
 
-    // Stubby cute cloak-sleeve arms reaching forward to hug the fragile core
     const armGeo = new THREE.CapsuleGeometry(0.105, 0.24, 6, 10);
     const armL = new THREE.Mesh(armGeo, this.cloakMat);
     armL.position.set(-0.37, -0.26, -0.28);
@@ -535,9 +587,8 @@ export class AbyssEngine {
     const armR = new THREE.Mesh(armGeo, this.cloakMat);
     armR.position.set(0.37, -0.26, -0.28);
     armR.rotation.set(0.95, 0, 0.58);
-    this.diverGroup.add(armL, armR);
+    hoodChar.add(armL, armR);
 
-    // Tiny stubby spirit feet peeking out under the cloak hem
     const footGeo = new THREE.SphereGeometry(0.115, 10, 8);
     const footMat = new THREE.MeshStandardMaterial({
       color: 0x1e2430,
@@ -549,18 +600,169 @@ export class AbyssEngine {
     this.footRight = new THREE.Mesh(footGeo, footMat);
     this.footRight.scale.set(0.95, 0.8, 1.3);
     this.footRight.position.set(0.2, -0.78, -0.05);
-    this.diverGroup.add(this.footLeft, this.footRight);
+    hoodChar.add(this.footLeft, this.footRight);
 
-    // Two fluttering scarf ribbons trailing behind the hood
     const tailGeo = new THREE.CapsuleGeometry(0.085, 0.72, 4, 8);
     tailGeo.translate(0, 0.4, 0);
     this.cloakTailLeft = new THREE.Mesh(tailGeo, this.cloakMat);
     this.cloakTailLeft.position.set(-0.22, 0.35, 0.34);
     this.cloakTailRight = new THREE.Mesh(tailGeo, this.cloakMat);
     this.cloakTailRight.position.set(0.22, 0.35, 0.34);
-    this.diverGroup.add(this.cloakTailLeft, this.cloakTailRight);
+    hoodChar.add(this.cloakTailLeft, this.cloakTailRight);
 
-    // Fragile glowing ember-orb core cradled gently in its arms (#FF9F1C -> #FFF3B0)
+    // === 2. LUMI (01. Bioluminescent Angler Wisp) ===
+    const lumiBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 18, 14),
+      this.wispTranslucentMat
+    );
+    lumiBody.scale.set(1.02, 1.08, 1.02);
+    lumiChar.add(lumiBody);
+    makeWispFace(lumiChar, 0.02, -0.53);
+
+    const stalk = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.04, 6, 16, Math.PI * 0.92),
+      this.wispTranslucentMat
+    );
+    stalk.rotation.y = Math.PI / 2;
+    stalk.position.set(0, 0.56, -0.22);
+    lumiChar.add(stalk);
+
+    this.lumiLantern = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 12, 10),
+      this.cloakTrimMat
+    );
+    this.lumiLantern.position.set(0, 0.56, -0.62);
+    lumiChar.add(this.lumiLantern);
+
+    this.lumiTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.26, 0.95, 10),
+      this.wispTranslucentMat
+    );
+    this.lumiTail.position.set(0, 0.42, 0.48);
+    this.lumiTail.rotation.x = 0.72;
+    lumiChar.add(this.lumiTail);
+
+    // === 3. COSMI (02. Celestial Star Wisp) ===
+    const cosmiBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.56, 18, 14),
+      this.cloakMat
+    );
+    cosmiChar.add(cosmiBody);
+    makeWispFace(cosmiChar, 0.02, -0.53);
+
+    this.cosmiHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.055, 8, 28),
+      this.cloakTrimMat
+    );
+    this.cosmiHalo.rotation.x = Math.PI / 2;
+    this.cosmiHalo.position.set(0, 0.74, 0);
+    cosmiChar.add(this.cosmiHalo);
+
+    this.cosmiTail = new THREE.Mesh(
+      new THREE.ConeGeometry(0.28, 1.0, 10),
+      this.cloakMat
+    );
+    this.cosmiTail.position.set(0, 0.36, 0.52);
+    this.cosmiTail.rotation.x = 0.78;
+    cosmiChar.add(this.cosmiTail);
+
+    // === 4. SPARK (05. Winged Amber Core Wisp) ===
+    const sparkOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.46, 18, 14),
+      this.wispTranslucentMat
+    );
+    sparkChar.add(sparkOrb);
+    makeWispFace(sparkChar, 0.02, -0.44);
+
+    const sparkRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.58, 0.048, 8, 26),
+      this.cloakTrimMat
+    );
+    sparkChar.add(sparkRing);
+
+    const wingGeo = new THREE.ConeGeometry(0.26, 0.72, 6);
+    wingGeo.translate(0, 0.36, 0);
+    this.sparkWingL = new THREE.Mesh(wingGeo, this.cloakTrimMat);
+    this.sparkWingL.position.set(-0.46, 0.06, 0.08);
+    this.sparkWingL.rotation.set(0.2, 0, 0.92);
+    this.sparkWingR = new THREE.Mesh(wingGeo, this.cloakTrimMat);
+    this.sparkWingR.position.set(0.46, 0.06, 0.08);
+    this.sparkWingR.rotation.set(0.2, 0, -0.92);
+    sparkChar.add(this.sparkWingL, this.sparkWingR);
+
+    this.sparkHalo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.04, 8, 24),
+      this.cloakTrimMat
+    );
+    this.sparkHalo.rotation.x = Math.PI / 2;
+    this.sparkHalo.position.set(0, 0.72, 0);
+    sparkChar.add(this.sparkHalo);
+
+    // === 5. JELLY (06. Abyssal Jelly Wisp) ===
+    const jellyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.65, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      this.wispTranslucentMat
+    );
+    jellyDome.position.y = -0.05;
+    jellyChar.add(jellyDome);
+
+    const jellyRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.63, 0.05, 8, 28),
+      this.cloakTrimMat
+    );
+    jellyRim.rotation.x = Math.PI / 2;
+    jellyRim.position.y = -0.15;
+    jellyChar.add(jellyRim);
+
+    makeWispFace(jellyChar, 0.16, -0.58);
+
+    this.jellyTentacles = [];
+    const tentGeo = new THREE.CapsuleGeometry(0.055, 0.65, 4, 8);
+    tentGeo.translate(0, -0.35, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const t = new THREE.Mesh(tentGeo, this.wispTranslucentMat);
+      t.position.set(Math.cos(a) * 0.34, -0.18, Math.sin(a) * 0.34);
+      jellyChar.add(t);
+      this.jellyTentacles.push(t);
+    }
+
+    // === 6. SPORE (09. Deep Shroom Wisp) ===
+    this.sporeCap = new THREE.Group();
+    this.sporeCap.position.y = 0.2;
+    const capDome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.78, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
+      this.wispTranslucentMat
+    );
+    this.sporeCap.add(capDome);
+
+    const spotGeo = new THREE.SphereGeometry(0.11, 8, 8);
+    const spotPositions: [number, number, number][] = [
+      [0, 0.74, 0],
+      [-0.42, 0.52, -0.24],
+      [0.44, 0.48, -0.2],
+      [-0.3, 0.5, 0.36],
+      [0.32, 0.52, 0.34],
+    ];
+    for (const [sx, sy, sz] of spotPositions) {
+      const sp = new THREE.Mesh(spotGeo, this.cloakTrimMat);
+      sp.scale.set(1.2, 0.55, 1.2);
+      sp.position.set(sx, sy, sz);
+      this.sporeCap.add(sp);
+    }
+    sporeChar.add(this.sporeCap);
+
+    const sporeStemBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.32, 0.4, 0.68, 14),
+      this.cloakMat
+    );
+    sporeStemBody.position.y = -0.12;
+    sporeChar.add(sporeStemBody);
+    makeWispFace(sporeChar, -0.04, -0.35);
+
+    this.diverGroup.add(hoodChar, lumiChar, cosmiChar, sparkChar, jellyChar, sporeChar);
+
+    // Fragile glowing ember-orb core (shared across characters)
     this.coreGroup.position.set(0, -0.36, -0.52);
 
     this.coreMat = new THREE.MeshStandardMaterial({
@@ -634,12 +836,25 @@ export class AbyssEngine {
   }
 
   public applyEquippedSkin(): void {
-    const skinId = saveManager.get().equippedSkin;
-    const skin = SPIRIT_SKINS.find((s) => s.id === skinId) ?? SPIRIT_SKINS[0];
+    const save = saveManager.get();
+    const charId = save.equippedCharacter;
+    const skinId = save.equippedSkinByChar?.[charId] ?? save.equippedSkin;
+    const skin =
+      SPIRIT_SKINS.find((s) => s.id === skinId && s.characterId === charId) ??
+      SPIRIT_SKINS.find((s) => s.characterId === charId) ??
+      SPIRIT_SKINS[0];
+
+    for (const [id, grp] of Object.entries(this.charGroups)) {
+      grp.visible = id === charId;
+    }
+
     this.cloakMat.color.setHex(skin.cloakHex);
+    this.wispTranslucentMat.color.setHex(skin.cloakHex);
+    this.wispTranslucentMat.emissive.setHex(skin.cloakHex);
     this.cloakTrimMat.color.setHex(skin.trimHex);
     this.eyeMat.color.setHex(skin.eyeHex);
     this.activeSkinBaseCore = skin.coreHex;
+    this.coreGroup.visible = charId === 'hood';
   }
 
   public setMenuPointer(nx: number, ny: number): void {
@@ -1597,19 +1812,7 @@ export class AbyssEngine {
       Math.sin(this.elapsedTotal * 1.8) * 0.06
     );
     this.shieldBubble.visible = false;
-    this.cloakMesh.scale.set(1.02, 1.0, 1.02);
-    this.cloakHem.scale.set(1.02, 1.02, 1);
-    this.cloakTailLeft.rotation.x = 0.28 + Math.sin(this.elapsedTotal * 8) * 0.18;
-    this.cloakTailRight.rotation.x = 0.28 + Math.cos(this.elapsedTotal * 8) * 0.18;
-    this.footLeft.position.y = -0.76 + Math.sin(this.elapsedTotal * 8) * 0.05;
-    this.footRight.position.y = -0.76 - Math.sin(this.elapsedTotal * 8) * 0.05;
-    this.coreCrystal.rotation.y += dt * 2.4;
-    this.coreHalo.rotation.x += dt * 2.6;
-    this.blinkTimer -= dt;
-    if (this.blinkTimer <= -0.12) this.blinkTimer = 2.4 + Math.random() * 1.6;
-    const eyeScaleY = this.blinkTimer < 0 ? 0.14 : 1.0;
-    this.leftEyeGroup.scale.y = eyeScaleY;
-    this.rightEyeGroup.scale.y = eyeScaleY;
+    this.animateCharacterFeatures(dt, false);
     this.diverLight.position.set(0, this.playerY, 2.2);
 
     // Recycle passive falling Spirit-Wisp Pears in background corridor
@@ -2082,30 +2285,7 @@ export class AbyssEngine {
       Math.min(1, dt * 12)
     );
 
-    // Oversized cloak flares out like a billowing parachute when Aero-Braking
-    const targetCloakSpread = isBraking ? 1.28 : 1.0 + Math.sin(this.elapsedTotal * 9) * 0.035;
-    const targetCloakHeight = isBraking ? 0.86 : 1.0;
-    this.cloakMesh.scale.set(targetCloakSpread, targetCloakHeight, targetCloakSpread);
-    this.cloakHem.scale.set(targetCloakSpread, targetCloakSpread, 1);
-
-    // Flutter trailing scarf/cloak ribbons & cute dangling feet
-    const flutterSpeed = 10 + this.fallSpeed * 0.14;
-    this.cloakTailLeft.rotation.x = 0.25 + Math.sin(this.elapsedTotal * flutterSpeed) * 0.22;
-    this.cloakTailLeft.rotation.z = 0.18 + Math.cos(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
-    this.cloakTailRight.rotation.x = 0.25 + Math.cos(this.elapsedTotal * flutterSpeed) * 0.22;
-    this.cloakTailRight.rotation.z = -0.18 - Math.sin(this.elapsedTotal * flutterSpeed * 0.85) * 0.15;
-
-    this.footLeft.position.y = -0.76 + Math.sin(this.elapsedTotal * 12) * 0.05;
-    this.footRight.position.y = -0.76 - Math.sin(this.elapsedTotal * 12) * 0.05;
-
-    // Periodic cute eye blink
-    this.blinkTimer -= dt;
-    if (this.blinkTimer <= -0.12) {
-      this.blinkTimer = 2.4 + Math.random() * 1.6;
-    }
-    const eyeScaleY = this.blinkTimer < 0 ? 0.14 : 1.0;
-    this.leftEyeGroup.scale.y = eyeScaleY;
-    this.rightEyeGroup.scale.y = eyeScaleY;
+    this.animateCharacterFeatures(dt, isBraking);
 
     // Fragile ember core: skin base -> #FFF3B0 White-Gold Flame as speed/combo rises
     const heat = THREE.MathUtils.clamp(
@@ -2188,6 +2368,57 @@ export class AbyssEngine {
       isPoolTarget && distToTarget < 55 ? PALETTE.warmGold : PALETTE.spectralCyan
     );
     this.reticleMat.opacity = distToTarget < 24 ? 0.96 : 0.72;
+  }
+
+  private animateCharacterFeatures(dt: number, isBraking: boolean): void {
+    const t = this.elapsedTotal;
+    const flutterSpeed = 10 + (this.mode === 'menu' ? 0 : this.fallSpeed * 0.14);
+
+    // Hooded Spirit animations
+    const targetCloakSpread = isBraking ? 1.28 : 1.0 + Math.sin(t * 9) * 0.035;
+    const targetCloakHeight = isBraking ? 0.86 : 1.0;
+    this.cloakMesh.scale.set(targetCloakSpread, targetCloakHeight, targetCloakSpread);
+    this.cloakHem.scale.set(targetCloakSpread, targetCloakSpread, 1);
+    this.cloakTailLeft.rotation.x = 0.25 + Math.sin(t * flutterSpeed) * 0.22;
+    this.cloakTailLeft.rotation.z = 0.18 + Math.cos(t * flutterSpeed * 0.85) * 0.15;
+    this.cloakTailRight.rotation.x = 0.25 + Math.cos(t * flutterSpeed) * 0.22;
+    this.cloakTailRight.rotation.z = -0.18 - Math.sin(t * flutterSpeed * 0.85) * 0.15;
+    this.footLeft.position.y = -0.76 + Math.sin(t * 12) * 0.05;
+    this.footRight.position.y = -0.76 - Math.sin(t * 12) * 0.05;
+
+    // Blink
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= -0.12) {
+      this.blinkTimer = 2.4 + Math.random() * 1.6;
+    }
+    const eyeScaleY = this.blinkTimer < 0 ? 0.14 : 1.0;
+    this.leftEyeGroup.scale.y = eyeScaleY;
+    this.rightEyeGroup.scale.y = eyeScaleY;
+
+    // Lumi lantern & tail
+    this.lumiLantern.position.y = 0.56 + Math.sin(t * 5.2) * 0.06;
+    this.lumiTail.rotation.x = 0.72 + Math.sin(t * 7.5) * 0.18;
+
+    // Cosmi floating halo & comet tail
+    this.cosmiHalo.position.y = 0.74 + Math.sin(t * 4.5) * 0.06;
+    this.cosmiHalo.rotation.z = Math.sin(t * 2.2) * 0.16;
+    this.cosmiTail.rotation.x = 0.78 + Math.cos(t * 7.5) * 0.16;
+
+    // Spark flapping wings & halo
+    const flap = Math.sin(t * (isBraking ? 20 : 12)) * 0.35;
+    this.sparkWingL.rotation.z = 0.92 + flap;
+    this.sparkWingR.rotation.z = -0.92 - flap;
+    this.sparkHalo.position.y = 0.72 + Math.sin(t * 4.5) * 0.05;
+
+    // Jelly tentacles wave
+    for (let i = 0; i < this.jellyTentacles.length; i++) {
+      this.jellyTentacles[i].rotation.x = 0.25 + Math.sin(t * 7 + i * 1.1) * 0.28;
+      this.jellyTentacles[i].rotation.z = Math.cos(t * 6 + i * 0.9) * 0.22;
+    }
+
+    // Spore mushroom cap parachute flare on brake
+    const capSpread = isBraking ? 1.24 : 1.0 + Math.sin(t * 6) * 0.03;
+    this.sporeCap.scale.set(capSpread, 1, capSpread);
   }
 
   private updateSpeedLines(dt: number): void {

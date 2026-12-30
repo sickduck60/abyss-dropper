@@ -10,6 +10,7 @@ import { HANDCRAFTED_LEVELS } from './game/levels';
 import { BIOME_THEMES } from './game/themes';
 import { ytPlayables } from './sdk/ytPlayables';
 import {
+  CHARACTER_SPECS,
   countAffordableUpgrades,
   DAILY_MISSIONS,
   getUpgradeCost,
@@ -56,7 +57,7 @@ let pearPopAnim: Animation | null = null;
 let calloutAnim: Animation | null = null;
 let lastClearResult: LevelClearResult | null = null;
 let lastGameOverResult: GameOverResult | null = null;
-let activeShopTab: 'gear' | 'skins' = 'gear';
+let activeShopTab: 'chars' | 'skins' | 'gear' = 'chars';
 let activeDockTab = 0; // 0: Hydro-Fins, 1: Abyss Shield, 2: Endless Mode
 let missionExpanded = false;
 let settingsPopOpen = false;
@@ -133,6 +134,10 @@ function refreshMenuUI(): void {
   } else {
     shopBadge.classList.add('hidden');
   }
+
+  const eqChar =
+    CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
+  $('menu-char-label').textContent = `${eqChar.icon} ${eqChar.name}`;
 
   refreshDockTray();
   refreshMissionUI();
@@ -725,11 +730,63 @@ function renderShopModal(): void {
   const save = saveManager.get();
   $('shop-pearls').textContent = `${save.pearls}`;
 
-  $('tab-gear').classList.toggle('active', activeShopTab === 'gear');
+  $('tab-chars').classList.toggle('active', activeShopTab === 'chars');
   $('tab-skins').classList.toggle('active', activeShopTab === 'skins');
-  $('upgrades-grid').classList.toggle('hidden', activeShopTab !== 'gear');
+  $('tab-gear').classList.toggle('active', activeShopTab === 'gear');
+  $('chars-grid').classList.toggle('hidden', activeShopTab !== 'chars');
+  $('skins-char-banner').classList.toggle('hidden', activeShopTab !== 'skins');
   $('skins-grid').classList.toggle('hidden', activeShopTab !== 'skins');
+  $('upgrades-grid').classList.toggle('hidden', activeShopTab !== 'gear');
 
+  // 1. Characters Tab
+  const charsGrid = $('chars-grid');
+  charsGrid.innerHTML = '';
+  for (const ch of CHARACTER_SPECS) {
+    const unlocked = save.unlockedCharacters.includes(ch.id);
+    const equipped = save.equippedCharacter === ch.id;
+    const canAfford = !unlocked && save.pearls >= ch.cost;
+
+    const card = document.createElement('div');
+    card.className = `upgrade-card${equipped ? ' equipped' : ''}`;
+    card.innerHTML = `
+      <div class="upgrade-top">
+        <div class="upgrade-icon">${ch.icon}</div>
+        <div>
+          <div class="upgrade-title">${ch.name} <span class="rarity-tag">${ch.tag}</span></div>
+          <div class="upgrade-desc">${ch.desc}</div>
+        </div>
+      </div>
+      <div class="upgrade-footer">
+        <span class="upgrade-lv" style="color:${ch.accentCss}">${equipped ? 'SELECTED' : unlocked ? 'UNLOCKED' : 'LOCKED'}</span>
+        <button class="upgrade-buy" ${equipped || (!unlocked && !canAfford) ? 'disabled' : ''}>
+          ${equipped ? 'ACTIVE' : unlocked ? 'SELECT' : `${PEAR_SVG_SMALL} ${ch.cost}`}
+        </button>
+      </div>
+    `;
+
+    const btn = card.querySelector('.upgrade-buy') as HTMLButtonElement;
+    btn.onclick = async () => {
+      if (equipped) return;
+      soundEngine.playClick();
+      if (!unlocked) {
+        if (save.pearls < ch.cost) return;
+        save.pearls -= ch.cost;
+        save.unlockedCharacters.push(ch.id);
+        if (!save.unlockedSkins.includes(ch.defaultSkinId)) {
+          save.unlockedSkins.push(ch.defaultSkinId);
+        }
+      }
+      save.equippedCharacter = ch.id;
+      save.equippedSkin = save.equippedSkinByChar[ch.id] ?? ch.defaultSkinId;
+      engine.applyEquippedSkin();
+      await saveManager.persist();
+      renderShopModal();
+      refreshMenuUI();
+    };
+    charsGrid.appendChild(card);
+  }
+
+  // 2. Dive Rig Upgrades Tab
   const grid = $('upgrades-grid');
   grid.innerHTML = '';
 
@@ -770,11 +827,19 @@ function renderShopModal(): void {
     grid.appendChild(card);
   }
 
+  // 3. Skins Tab (for currently equipped character)
+  const activeChar =
+    CHARACTER_SPECS.find((c) => c.id === save.equippedCharacter) ?? CHARACTER_SPECS[0];
+  $('skins-char-banner').textContent = `${activeChar.icon} Skins for ${activeChar.name}`;
+
   const skinsGrid = $('skins-grid');
   skinsGrid.innerHTML = '';
-  for (const skin of SPIRIT_SKINS) {
+  const charSkins = SPIRIT_SKINS.filter((s) => s.characterId === save.equippedCharacter);
+  const currentSkinId = save.equippedSkinByChar[save.equippedCharacter] ?? activeChar.defaultSkinId;
+
+  for (const skin of charSkins) {
     const unlocked = save.unlockedSkins.includes(skin.id);
-    const equipped = save.equippedSkin === skin.id;
+    const equipped = currentSkinId === skin.id;
     const canAfford = !unlocked && save.pearls >= skin.cost;
 
     const card = document.createElement('div');
@@ -804,6 +869,7 @@ function renderShopModal(): void {
         save.pearls -= skin.cost;
         save.unlockedSkins.push(skin.id);
       }
+      save.equippedSkinByChar[save.equippedCharacter] = skin.id;
       save.equippedSkin = skin.id;
       engine.applyEquippedSkin();
       await saveManager.persist();
@@ -840,6 +906,15 @@ function wireButtons(): void {
     soundEngine.playClick();
     settingsPopOpen = false;
     $('menu-settings-pop').classList.add('hidden');
+    activeShopTab = 'gear';
+    renderShopModal();
+    openModalWithSlam(modalShop);
+  };
+  $('btn-open-chars').onclick = () => {
+    soundEngine.playClick();
+    settingsPopOpen = false;
+    $('menu-settings-pop').classList.add('hidden');
+    activeShopTab = 'chars';
     renderShopModal();
     openModalWithSlam(modalShop);
   };
@@ -878,6 +953,11 @@ function wireButtons(): void {
     save.upgrades[spec.key] = lv + 1;
     await saveManager.persist();
     refreshMenuUI();
+  };
+  $('tab-chars').onclick = () => {
+    soundEngine.playClick();
+    activeShopTab = 'chars';
+    renderShopModal();
   };
   $('tab-gear').onclick = () => {
     soundEngine.playClick();
